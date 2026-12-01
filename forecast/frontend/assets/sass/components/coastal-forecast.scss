@@ -1,0 +1,80 @@
+@forward "uswds";
+@use "uswds-core" as *;
+
+$tab-height: var(--coastal-tabs-height, #{units(7)});
+$links-height: var(--coastal-jump-links-height, #{units(7)});
+
+#synopsis {
+  width: 100vw;
+  position: relative;
+  left: 50%;
+  margin-left: -50vw;
+  padding-left: calc((100vw - 100%) / 2);
+  padding-right: calc((100vw - 100%) / 2);
+}
+
+#coastal-jump-links {
+  top: $tab-height;
+  z-index: calc(var(--point-page-tablist-area-z-index) - 1);
+}
+
+#coastal-forecast-periods h3 {
+  scroll-margin-top: calc($tab-height + $links-height + #{units(1)});
+}
+
+#coastal-jump-links-scroll-area[data-scroll-left]::before,
+#coastal-jump-links-scroll-area[data-scroll-right]::after {
+  content: "";
+  position: absolute;
+  z-index: calc(var(--point-page-tablist-area-z-index) + 1);
+  top: 0;
+  height: 100%;
+  width: units(2);
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+
+#coastal-jump-links-scroll-area[data-scroll-left] {
+  &::before {
+    left: 0;
+    background-size: 100%;
+    background-image: linear-gradient(90deg, rgba(0 0 0 / 20%), transparent);
+  }
+}
+
+#coastal-jump-links-scroll-area[data-scroll-right] {
+  &::after {
+    right: 0;
+    background-size: 100%;
+    background-image: linear-gradient(270deg, rgba(0 0 0 / 20%), transparent);
+  }
+}
+
+#coastal-jump-links-list {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+
+  // Leave room for link focus outlines within the scroll area.
+  padding-bottom: 2px;
+
+  .coastal-jump-link {
+    flex-shrink: 0;
+    margin-left: units(2.5);
+
+    a {
+      padding-right: units(2.5);
+      border-right: 1px solid color("base-light");
+    }
+
+    &:first-of-type {
+      margin-left: 0;
+    }
+
+    &:last-of-type {
+      a {
+        padding-right: 0;
+        border-right: none;
+      }
+    }
+  }
+}

@@ -47,10 +47,17 @@ def coastal_forecast(request, zone_id):
     zone = get_object_or_404(
         WeatherZone.objects.defer("shape"), id__endswith=zone_id.upper(), type__exact="marine:coastal"
     )
+
     return render(
         request,
         "weather/coastal/forecast.html",
-        {"zone_id": zone_id, "zone": zone, "title_trans_args": {"zone": zone_id}},
+        {
+            "zone_id": zone_id,
+            "zone": zone,
+            "synopsis": None,
+            "periods": [],
+            "title_trans_args": {"zone": zone_id},
+        },
     )
 
 
