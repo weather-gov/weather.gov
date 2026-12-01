@@ -5,33 +5,85 @@
 -- Url: https://beta.weather.gov/forecast/marine/coastal/ANZ500/forecast/
 {% endcomment %}
 {% block head_js %}
-  {% comment %} Place holder for any needed coastal js {% endcomment %}
+  {{ zone_shape|json_script:"coastal-zone-shape" }}
 {% endblock %}
-
 {% block page_end_js %}
-  <script type="module" src="{% static 'js/coastal/alerts.html.js' %}"></script>
+  <script type="module" src="{% static 'js/coastal/forecast.html.js' %}"></script>
 {% endblock %}
-
 {% block page_head_css %}
   <!-- Prefetch for other tab pages -->
   <link rel="prefetch" href="{% url 'coastal_alerts' zone_id=zone_id %}" />
   <link rel="prefetch" href="{% url 'coastal_forecast' zone_id=zone_id %}" />
   <link rel="prefetch" href="{% url 'coastal_conditions' zone_id=zone_id %}" />
+  <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}" />
 {% endblock %}
-
 {% block page_content %}
-  <div class="height-full">
+  <div class="height-full bg-base-lightest">
     {% include 'weather/coastal/name.html' with zone_name=zone.name zone_id=zone_id %}
     <wx-tabbed-nav class="flex-1 display-flex flex-column position-relative flex-1" id="coastal-page-tabbed-nav">
-        {% include "weather/coastal/tabs.html" with url_name=request.resolver_match.url_name %}
-    </wx-tabbed-nav>
-    <div class="grid-container">
-      <div class="grid-row">
-        <div class="grid-col-12">
-          <h2 class="font-sans-2xl text-primary-dark text-normal">{{"coastal.heading.forecast.01"|t}}</h2>
-          <p>{{"coastal.heading.coming.01"|t}}</p>
+    {% include "weather/coastal/tabs.html" with url_name=request.resolver_match.url_name %}
+    <div class="padding-bottom-4">
+      <div class="grid-container padding-x-0 desktop:padding-x-4">
+        <div class="grid-row">
+          <div class="grid-col-12 padding-left-2 desktop:padding-left-0">
+            <h2 class="text-normal text-primary-darker margin-bottom-2">{{"coastal.heading.forecast-area.01"|t}}</h2>
+            <p class="text-normal text-primary-darker margin-bottom-2">{{"coastal.map.coming.01"|t}}</p>
+          </div>
+        </div>
+        <div class="grid-row">
+          <div class="grid-col-12">
+            <h2 class="text-normal text-primary-darker margin-bottom-2 padding-left-2 desktop:padding-left-0">{{"coastal.heading.forecast.01"|t}}</h2>
+            {% if synopsis %}
+            <div id="synopsis" class="bg-accent-cool-lightest">
+              <div class="margin-bottom-2 padding-y-2 padding-left-2 desktop:padding-left-0">
+                {% if synopsis.content %}
+                <h3 class="text-normal text-primary-darker margin-bottom-1 margin-top-0">{{"coastal.heading.synopsis.01"|t}}</h3>
+                <div class="text-primary-darker font-body-xs margin-top-0 margin-bottom-2">{{"coastal.forecast.synopsis-caption.01"|t}}</div>
+                <div class="line-height-sans-4 grid-col-12 tablet-lg:grid-col-9 desktop:grid-col-10 text-primary-darker margin-bottom-1">{{ synopsis.content }}</div>
+                {% else %}
+                <h3 class="text-normal text-primary-darker margin-bottom-2 margin-top-0">{{"coastal.heading.synopsis-empty.01"|t}}</h3>
+                <div class="text-primary-darker font-body-sm margin-bottom-1">{{"coastal.forecast.synopsis-empty.01"|t}}</div>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
+            {% if periods|length > 0 %}
+              <div id="coastal-forecast-periods" class="tablet:padding-x-2 tablet-lg:padding-x-0">
+                <div id="coastal-jump-links" class="position-sticky bg-base-lightest">
+                  <p class="text-gray-50 font-mono-xs margin-y-0 padding-top-1 margin-left-2">{{"coastal.forecast.jump-links.01"|t|upper}}</p>
+                  <div id="coastal-jump-links-scroll-area"
+                       class="position-relative margin-left-2 margin-bottom-1">
+                    <ol id="coastal-jump-links-list"
+                        class="display-flex flex-row usa-list--unstyled">
+                      {% for period in periods %}
+                        <li class="padding-y-1 coastal-jump-link">
+                          <a href="#{{ period.name }}" class="usa-link font-body-xs">{{ period.name }}</a>
+                        </li>
+                      {% endfor %}
+                    </ol>
+                  </div>
+                </div>
+                <ol class="usa-list--unstyled">
+                  {% for period in periods %}
+                    <li>
+                      <div class="margin-bottom-2 bg-white padding-y-205 padding-x-205">
+                        <h3 id="{{ period.name }}"
+                            class="text-normal text-primary-dark margin-y-0">{{ period.name }}</h3>
+                        <p class="line-height-sans-4 font-body-xs margin-top-05 margin-bottom-0 measure-8">{{ period.detailedForecast }}</p>
+                      </div>
+                    </li>
+                  {% endfor %}
+                </ol>
+              </div>
+            {% else %}
+              <div class="grid-col-12 margin-bottom-2 padding-left-2 desktop:padding-left-0">
+                <p class="text-primary-darker">{{"coastal.forecast.empty.01"|t}}</p>
+              </div>
+            {% endif %}
+          </div>
         </div>
       </div>
     </div>
+    </wx-tabbed-nav>
   </div>
 {% endblock %}

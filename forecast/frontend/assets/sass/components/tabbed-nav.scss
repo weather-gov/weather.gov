@@ -71,7 +71,9 @@ wx-tabbed-nav {
   }
 }
 
-#point-page-tabbed-nav > div.position-sticky {
+#point-page-tabbed-nav > div.position-sticky,
+#coastal-page-tabbed-nav > div.position-sticky,
+#state-page-tabbed-nav > div.position-sticky {
   z-index: var(--point-page-tablist-area-z-index);
 }
 
@@ -117,8 +119,4 @@ wx-tabbed-nav {
 
 .point-tab-button {
   min-width: 88px;
-}
-
-#state-page-tabbed-nav > div.position-sticky {
-  z-index: var(--point-page-tablist-area-z-index);
 }
