@@ -1,5 +1,7 @@
 ### Install
 
+#### macOS
+
 Go to [podman.io](https://podman.io/). You will need to install both the CLI + the Podman Desktop UI.
 
 NOTE: In this case it is recommended that you _not_ use Homebrew to install.
@@ -10,7 +12,7 @@ Run 'podman machine init'. If you're given options, make sure your memory alloca
 
 Open podman desktop. You'll be prompted to install extensions, choose Podman and Compose. For instructions on how to do the initial install and set up of the Podman Desktop UI, here are the [official docs](https://podman-desktop.io/docs/installation/macos-install) with images. You might need to close and restart your terminal, VS Code (or other editor), and the podman desktop after getting all your setting right in order for your CLI to register the `podman` commands.
 
-#### Podman setup
+##### Podman setup
 On the Desktop, you'll be prompted to start a machine. Leave the defaults, although you will need to up the memory to 8GiB, and hit Next.
 
 If you didn't get the memory set correctly and your `just init` commands are failing, try these commands:
@@ -20,6 +22,25 @@ podman machine stop podman-machine-default
 podman machine set --memory 8192 podman-machine-default
 podman machine start podman-machine-default
 just init
+```
+
+#### Windows (WSL2)
+
+Skip Podman Desktop and install Podman inside WSL (Ubuntu 24.04 with systemd). Turn off Docker Desktop's WSL integration first, or its `docker-compose` ends up on your `PATH`.
+
+```bash
+sudo apt install -y podman docker-compose-v2 uidmap slirp4netns
+systemctl --user enable --now podman.socket
+loginctl enable-linger $USER
+mkdir -p ~/.config/containers
+printf '[engine]\ncompose_providers = ["/usr/libexec/docker/cli-plugins/docker-compose"]\n' > ~/.config/containers/containers.conf
+```
+
+Add to `~/.bashrc` (use your UID from `id -u`), then open a new shell and run `just init`:
+
+```bash
+export DOCKER_HOST=unix:///run/user/1000/podman/podman.sock
+export MINISTACK_CONTAINER_SOCKET=/run/user/1000/podman/podman.sock
 ```
 
 #### MiniStack with Podman
