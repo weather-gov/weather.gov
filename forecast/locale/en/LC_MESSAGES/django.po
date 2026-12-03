@@ -542,6 +542,9 @@ msgstr "Loading maps..."
 msgid "loader.loading-text.analysis-tab.01"
 msgstr "Loading analysis..."
 
+msgid "loader.loading-text.map.01"
+msgstr "Loading the map..."
+
 msgid "location-search.labels.enter-city-zip.01"
 msgstr "Enter city or zip code"
 
@@ -1409,9 +1412,6 @@ msgstr "Select your state or territory from the list below to see alerts, risk l
 
 msgid "state.labels.state-filter.01"
 msgstr "Filter by State Name"
-
-msgid "state.alerts.loading-map.01"
-msgstr "Loading the map..."
 
 msgid "state.alerts.collapse-subdivision.01"
 msgstr "Collapse {subdivision}"

@@ -17,14 +17,11 @@ from backend.util import (
     process_state_alerts,
     sort_multipolygon_by_area,
 )
+from backend.views.geometry import SIMPLIFICATION_METERS
 from backend.views.offices import get_cwa_shape
 from backend.views.risk import process_ghwo_data
 from risk_data.util import get_risk_data_for_county, get_risk_data_for_state
 from spatial.models import WeatherAlertsCache, WeatherCounties, WeatherStates
-
-# Same tolerance the interop simplifies county shapes with, so inline and pbf outlines match
-SIMPLIFICATION_METERS = 200
-
 
 
 @never_cache

@@ -3,8 +3,11 @@
 -- Used by: office/overview.html
 {% endcomment %}
 <figure class="margin-0">
-  <div id="wx-alert-map-error" class="display-none">{% render_non_critical_error_component component_name="map" %}</div>
+  {% include "weather/partials/map-error.html" %}
   <wx-wfo-map class="display-block wx-wfo-map-container wx-isolation-isolate">
+  {% if is_binary %}
+    {% include "weather/partials/map-loader.html" %}
+  {% endif %}
   <div id="wx-wfo-map" class="height-full"></div>
   </wx-wfo-map>
   <figcaption class="font-sans-xs">

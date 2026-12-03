@@ -31,6 +31,11 @@ describe("State > Alerts tab", () => {
       const alertMaps = page.locator("wx-alert-map");
       expect(await alertMaps.count()).toEqual(1);
     });
+    test("I expect the map loader hides once the map draws", async ({
+      page,
+    }) => {
+      await expect(page.locator("#wx_map_loader")).toBeHidden();
+    });
     test("I expect the alert map has the correct control title and aria-label", async ({
       page,
     }) => {

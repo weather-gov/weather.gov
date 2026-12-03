@@ -1,14 +1,9 @@
 {% comment %}
 -- Template purpose: Display a clickable map of weather alerts for a state.
 {% endcomment %}
-<div id="wx-alert-map-error" class="display-none">
-  {% render_non_critical_error_component component_name="map" %}
-</div>
+{% include "weather/partials/map-error.html" %}
 <wx-alert-map class="display-block wx-state-alert-map-container wx-isolation-isolate">
-<div id="wx_map_loader" class="wx-map-loader">
-  <div class="loader-spinner"></div>
-  <span class="loader-text">{{ "state.alerts.loading-map.01" | t }}</span>
-</div>
+{% include "weather/partials/map-loader.html" %}
 <div id="wx-state-alert-map" class="height-full"></div>
 <div class="wx_alert_map_legend display-flex flex-wrap flex-align-center margin-top-1">
   {% for level in levels %}

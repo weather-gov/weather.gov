@@ -17,12 +17,10 @@ from backend.util import (
     sort_multipolygon_by_area,
 )
 from backend.util.county import risk_overview_timestamps_to_dates
+from backend.views.geometry import GEOMETRY_BINARY_THRESHOLD
 from spatial.models import WeatherCounties, WeatherStates
 
 logger = logging.getLogger(__name__)
-
-# Above this many bytes of inline geometry the map pulls shapes from the pbf endpoints
-GEOMETRY_BINARY_THRESHOLD = 30000
 
 
 @cache_control(public=True, max_age=3600)

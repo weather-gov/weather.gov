@@ -1,6 +1,6 @@
 import { createAlertMap } from "./alertMap.js";
 import { decodeGeobuf, fetchGeobuf } from "./geobuf.js";
-import { showMapError } from "./map.js";
+import { hideMapLoader, showMapError } from "./map.js";
 import { checkForLeaflet } from "./util.js";
 
 const MAP_ID = "wx_county_alert_map";
@@ -126,6 +126,7 @@ const setupMap = async () => {
       item.addEventListener("mouseout", () => unhighlightAlert(alertId));
     });
 
+    hideMapLoader();
     showUserLocation(map);
   } catch (error) {
     console.error("Error loading county map data:", error);

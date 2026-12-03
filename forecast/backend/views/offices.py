@@ -8,12 +8,8 @@ from django.shortcuts import get_object_or_404, render
 
 from backend.models import WFO, Region
 from backend.util.nwsconnect import get_office_briefing
-from backend.views.county import GEOMETRY_BINARY_THRESHOLD
+from backend.views.geometry import CWA_COORDINATE_PRECISION, CWA_SIMPLIFICATION_METERS, GEOMETRY_BINARY_THRESHOLD
 from spatial.models import WeatherCounties, WeatherCountyWarningAreas
-
-# Unsimplified, the coastal offices run to 6MB of GeoJSON
-CWA_SIMPLIFICATION_METERS = 1000
-CWA_COORDINATE_PRECISION = 5
 
 
 def offices(request):  # pragma: no cover

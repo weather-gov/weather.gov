@@ -16,15 +16,7 @@
   {% endif %}
 {% endblock %}
 {% block page_head_css %}
-  <link rel="stylesheet"
-        type="text/css"
-        href="{% static 'css/leaflet.css' %}" />
-  <link rel="stylesheet"
-        type="text/css"
-        href="{% static 'css/leaflet.markercluster@1.4.1.css' %}" />
-  <link rel="stylesheet"
-        type="text/css"
-        href="{% static 'css/MarkerCluster.Default@1.4.1.css' %}" />
+  {% include "weather/scripts/leaflet-css.html" %}
   <!-- Prefetch for other tab pages -->
   <link rel="prefetch" href="{% url 'coastal_alerts' zone_id=zone_id %}" />
   <link rel="prefetch" href="{% url 'coastal_forecast' zone_id=zone_id %}" />

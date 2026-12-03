@@ -68,6 +68,17 @@ export const showMapError = (elementId) => {
     .closest("wx-alert-map, wx-wfo-map").style.display = "none";
 };
 
+/** Fade out the map loading overlay once the shapes are drawn */
+export const hideMapLoader = () => {
+  const loader = document.getElementById("wx_map_loader");
+  if (loader) {
+    loader.classList.add("hidden");
+    setTimeout(() => {
+      loader.style.display = "none";
+    }, 400);
+  }
+};
+
 /** Put a Leaflet map on the Esri streets basemap. */
 export const createBaseMap = (elementId, options) => {
   const L = window.L;
