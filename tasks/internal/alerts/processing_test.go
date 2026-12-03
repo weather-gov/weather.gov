@@ -143,6 +143,9 @@ func TestProcessAlert_Land(t *testing.T) {
 	if row.AlertKind != KindLand {
 		t.Errorf("expected the land kind, got %q", row.AlertKind)
 	}
+	if string(row.Zones) != "[]" {
+		t.Errorf("expected no zone codes, got %s", row.Zones)
+	}
 	if row.Geometry == nil || string(row.Geometry.Shape) != string(landFeature().Geometry) {
 		t.Errorf("expected the feature's own geometry, got %v", row.Geometry)
 	}
@@ -180,6 +183,9 @@ func TestProcessAlert_Zones(t *testing.T) {
 	if !reflect.DeepEqual(decoded.Zones, []string{"NYZ005", "NYZ010"}) {
 		t.Errorf("expected the UGC codes as zones, got %v", decoded.Zones)
 	}
+	if string(row.Zones) != `["NYZ005","NYZ010"]` {
+		t.Errorf("expected the UGC codes in the zone index, got %s", row.Zones)
+	}
 }
 
 func TestProcessAlert_UnstoredKindTombstone(t *testing.T) {
@@ -206,9 +212,11 @@ func TestProcessAlert_UnstoredKindTombstone(t *testing.T) {
 	}
 }
 
-func TestProcessAlert_MarineTombstone(t *testing.T) {
+func TestProcessAlert_Marine(t *testing.T) {
 	feature := landFeature()
 	feature.Props.Event = "Small Craft Advisory"
+	feature.Props.Geocode.UGC = []string{"GMZ836", "GMZ856", "GMZ876"}
+	feature.Props.Geocode.SAME = []string{"077836", "077856", "077876"}
 
 	row, ok, err := processAlert(feature, testNow, nil)
 	if err != nil {
@@ -221,8 +229,62 @@ func TestProcessAlert_MarineTombstone(t *testing.T) {
 	if row.AlertKind != KindMarine {
 		t.Errorf("expected a marine alert, got %q", row.AlertKind)
 	}
-	if row.Geometry != nil {
-		t.Errorf("expected no geometry, got %v", row.Geometry)
+	if row.Geometry == nil || string(row.Geometry.Shape) != string(feature.Geometry) {
+		t.Errorf("expected the feature's own geometry, got %v", row.Geometry)
+	}
+	var decoded Alert
+	if err := json.Unmarshal(row.AlertJSON, &decoded); err != nil {
+		t.Fatalf("could not decode the alert: %v", err)
+	}
+	if decoded.Event != "Small Craft Advisory" || decoded.Metadata.Kind != KindMarine || decoded.Hash != feature.Hash {
+		t.Errorf("expected a full marine alert, got %+v", decoded)
+	}
+	if !reflect.DeepEqual(decoded.Zones, feature.Props.Geocode.UGC) {
+		t.Errorf("expected UGC zone IDs, got %v", decoded.Zones)
+	}
+	if decoded.Onset == "" || decoded.Finish == nil || len(decoded.Description) == 0 {
+		t.Errorf("expected timing and description for post-processing, got %+v", decoded)
+	}
+}
+
+func TestProcessAlert_MarineZoneGeometry(t *testing.T) {
+	feature := landFeature()
+	feature.Geometry = json.RawMessage(`null`)
+	feature.Props.Event = "Small Craft Advisory"
+	feature.Props.Geocode.UGC = []string{"GMZ836"}
+	feature.Props.Geocode.SAME = nil
+	const zoneURL = "https://api.weather.gov/zones/forecast/GMZ836"
+	feature.Props.AffectedZones = []string{zoneURL}
+
+	row, ok, err := processAlert(feature, testNow, map[string]bool{zoneURL: true})
+	if err != nil || !ok {
+		t.Fatalf("expected a stored marine alert, got ok=%t err=%v", ok, err)
+	}
+	if row.Geometry == nil || row.Geometry.Source != GeometryZones || !reflect.DeepEqual(row.Geometry.IDs, []string{zoneURL}) {
+		t.Errorf("expected marine zone geometry, got %v", row.Geometry)
+	}
+}
+
+func TestProcessAlert_MarineWithoutResolvableGeometry(t *testing.T) {
+	feature := landFeature()
+	feature.Geometry = json.RawMessage(`null`)
+	feature.Props.Event = "Small Craft Advisory"
+	feature.Props.Geocode.UGC = []string{"GMZ836"}
+	feature.Props.Geocode.SAME = nil
+	feature.Props.AffectedZones = []string{"https://api.weather.gov/zones/forecast/GMZ836"}
+
+	if _, ok, err := processAlert(feature, testNow, nil); err != nil || ok {
+		t.Errorf("expected an alert with no resolvable geometry to be skipped, got ok=%t err=%v", ok, err)
+	}
+}
+
+func TestProcessAlert_ExpiredMarine(t *testing.T) {
+	feature := landFeature()
+	feature.Props.Event = "Small Craft Advisory"
+	feature.Props.Expires = "2024-01-15T14:45:30-05:00"
+	_, ok, err := processAlert(feature, testNow, nil)
+	if err != nil || ok {
+		t.Errorf("expected expired marine alert to be skipped, got ok=%t err=%v", ok, err)
 	}
 }
 

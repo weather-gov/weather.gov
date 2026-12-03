@@ -265,6 +265,7 @@ class WeatherAlertsCache(models.Model):
     alertjson = JSONField()
     counties = JSONField()
     states = JSONField()
+    zones = JSONField(null=True)
     shape = models.GeometryField(null=True)
     shape_simplified = models.GeometryField(null=True)
     alertkind = models.TextField(null=True, default=None)

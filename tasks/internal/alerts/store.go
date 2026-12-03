@@ -31,11 +31,11 @@ var (
 
 	unionSelects = map[GeometrySource]string{
 		GeometryZones: fmt.Sprintf(
-			`SELECT ST_Union(shape) AS shape FROM %s WHERE id = ANY($6)`,
+			`SELECT ST_Union(shape) AS shape FROM %s WHERE id = ANY($7)`,
 			internal.DBSanitize(zonesTable),
 		),
 		GeometryCounties: fmt.Sprintf(
-			`SELECT ST_Union(shape) AS shape FROM %s WHERE countyfips = ANY($6)`,
+			`SELECT ST_Union(shape) AS shape FROM %s WHERE countyfips = ANY($7)`,
 			internal.DBSanitize(countiesTable),
 		),
 	}
@@ -63,12 +63,12 @@ func NewStore() *Store {
 
 		insertShape: fmt.Sprintf(`
       INSERT INTO %s
-        (hash, alertJson, counties, states, alertKind, shape, shape_simplified)
+        (hash, alertJson, counties, states, zones, alertKind, shape, shape_simplified)
         VALUES
-          ($1, $2, $3, $4, $5,
+          ($1, $2, $3, $4, $5, $6,
 
-          ST_SetSRID(ST_GeomFromGeoJson($6), %d),
-          ST_SetSRID(ST_GeomFromGeoJson($6), %d)
+		  ST_SetSRID(ST_GeomFromGeoJson($7), %d),
+		  ST_SetSRID(ST_GeomFromGeoJson($7), %d)
         );`, table, wgs84, wgs84),
 
 		// One pass at the end of the load rather than a statement per row
@@ -95,9 +95,9 @@ func insertUnionSQL(table, union string) string {
 	return fmt.Sprintf(`
       WITH unioned AS (%s)
       INSERT INTO %s
-        (hash, alertJson, counties, states, alertKind, shape, shape_simplified)
+        (hash, alertJson, counties, states, zones, alertKind, shape, shape_simplified)
         SELECT
-          $1, $2, $3, $4, $5,
+          $1, $2, $3, $4, $5, $6,
 
           unioned.shape,
 
@@ -266,16 +266,16 @@ func KnownZones(ctx context.Context, pool *pgxpool.Pool, ids []string) (map[stri
 }
 
 func (store *Store) queueRow(batch *pgx.Batch, row Row) {
-	// A tombstoned alert binds a nil $6, which lands as a null shape
+	// An alert without geometry binds a nil $6, which lands as a null shape.
 	if row.Geometry == nil || row.Geometry.Source == GeometryInline {
 		var shape any
 		if row.Geometry != nil {
 			shape = string(row.Geometry.Shape)
 		}
-		batch.Queue(store.insertShape, row.Hash, string(row.AlertJSON), string(row.Counties), string(row.States), row.AlertKind, shape)
+		batch.Queue(store.insertShape, row.Hash, string(row.AlertJSON), string(row.Counties), string(row.States), string(row.Zones), row.AlertKind, shape)
 		return
 	}
-	batch.Queue(store.insertUnion[row.Geometry.Source], row.Hash, string(row.AlertJSON), string(row.Counties), string(row.States), row.AlertKind, row.Geometry.IDs)
+	batch.Queue(store.insertUnion[row.Geometry.Source], row.Hash, string(row.AlertJSON), string(row.Counties), string(row.States), string(row.Zones), row.AlertKind, row.Geometry.IDs)
 }
 
 const storeChunkSize = 50
