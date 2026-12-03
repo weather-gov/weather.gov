@@ -1,6 +1,6 @@
 import { createAlertMap } from "./alertMap.js";
 import { decodeGeobuf, fetchGeobuf } from "./geobuf.js";
-import { showMapError } from "./map.js";
+import { hideMapLoader, showMapError } from "./map.js";
 import { checkForLeaflet } from "./util.js";
 
 /**
@@ -64,7 +64,6 @@ const getPopupHTML = (eventSlug, eventName, countiesCount) => {
 };
 
 const setupStateMap = async () => {
-  const loader = document.getElementById("wx_map_loader");
   // Fetch Data from internal endpoints
   try {
     // Wait for GIS layers
@@ -102,12 +101,7 @@ const setupStateMap = async () => {
     // un-hide the day tabs now that everything is loaded
     document.getElementById("state-alerts").classList.remove("display-none");
 
-    if (loader) {
-      loader.classList.add("hidden");
-      setTimeout(() => {
-        loader.style.display = "none";
-      }, 400);
-    }
+    hideMapLoader();
   } catch (err) {
     console.error("Error loading or decoding state map data:", err);
 

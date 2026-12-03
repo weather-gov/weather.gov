@@ -34,7 +34,14 @@ div.wx_alert_map_legend--county {
   aspect-ratio: 8/9 !important;
   height: auto !important;
   width: auto !important;
+}
 
+/* Map controls
+-------------------------------------- */
+
+.wx-county-alert-map-container,
+.wx-coastal-alert-map-container,
+.wx-state-alert-map-container {
   // radar-specific tweaks
   button.wx-radar-expand svg {
     // units(0.75) is not understood, so calc it.

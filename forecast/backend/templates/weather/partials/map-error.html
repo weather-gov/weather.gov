@@ -1,0 +1,6 @@
+{% comment %}
+-- Template purpose:
+--   Hidden map error, shown by showMapError() in map.js when a map fails to load
+-- Used by: partials/state-alerts-map.html, partials/county-alerts-map.html, partials/wfo-map.html, partials/coastal-alerts-map.html
+{% endcomment %}
+<div id="wx-alert-map-error" class="display-none">{% render_non_critical_error_component component_name="map" %}</div>

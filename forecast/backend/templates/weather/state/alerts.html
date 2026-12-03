@@ -10,15 +10,7 @@
   <link rel="prefetch" href="{% url 'state_analysis' state_abbrev %}" />
 {% endblock %}
 {% block page_head_css %}
-  <link rel="stylesheet"
-        type="text/css"
-        href="{% static 'css/leaflet.css' %}" />
-  <link rel="stylesheet"
-        type="text/css"
-        href="{% static 'css/leaflet.markercluster@1.4.1.css' %}" />
-  <link rel="stylesheet"
-        type="text/css"
-        href="{% static 'css/MarkerCluster.Default@1.4.1.css' %}" />
+  {% include "weather/scripts/leaflet-css.html" %}
 {% endblock %}
 {% block head_js %}
   {{ block.super }}

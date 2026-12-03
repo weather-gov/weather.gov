@@ -3,7 +3,7 @@
 --   Display a clickable map of weather alerts and a legend.
 -- Used by: coastal/alerts.html
 {% endcomment %}
-<div id="wx-alert-map-error" class="display-none">{% render_non_critical_error_component component_name="map" %}</div>
+{% include "weather/partials/map-error.html" %}
 <wx-alert-map class="display-block wx-coastal-alert-map-container wx-isolation-isolate position-sticky top-1" data-zoom-in="{{ 'coastal.alerts.map-zoomin.01'|t }}" data-zoom-out="{{ 'coastal.alerts.map-zoomout.01'|t }}" aria-label="{{ 'coastal.alerts.map-label.01'|t }}">
 <div id="wx_coastal_alert_map" class="height-full width-full"></div>
 <div class="wx_alert_map_legend display-flex flex-wrap flex-align-center">

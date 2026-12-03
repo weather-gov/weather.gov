@@ -1,5 +1,10 @@
 import { decodeGeobuf, fetchGeobuf } from "./geobuf.js";
-import { createBaseMap, shiftAleutians, showMapError } from "./map.js";
+import {
+  createBaseMap,
+  hideMapLoader,
+  shiftAleutians,
+  showMapError,
+} from "./map.js";
 import { checkForLeaflet } from "./util.js";
 
 /**
@@ -36,6 +41,7 @@ const setupWFOMap = async () => {
       interactive: false,
     }).addTo(map);
     map.fitBounds(boundary.getBounds());
+    hideMapLoader();
   } catch (error) {
     console.error("Error loading WFO map data:", error);
     showMapError(MAP_ID);

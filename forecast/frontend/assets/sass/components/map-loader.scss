@@ -1,0 +1,50 @@
+@use "uswds-core" as *;
+
+/* Map Loading Overlay
+-------------------------------------- */
+
+.wx-map-loader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: color("base-lightest");
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1001;
+  transition: opacity 0.3s ease-out;
+
+  &.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .loader-text {
+    color: color("base-dark");
+    font-size: size("sans", "md");
+    font-weight: font-weight("bold");
+  }
+
+  .loader-spinner {
+    width: units(5);
+    height: units(5);
+    border: 4px solid color("base-light");
+    border-top: 4px solid color("base-dark");
+    border-radius: 50%;
+    margin-bottom: units(2);
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}

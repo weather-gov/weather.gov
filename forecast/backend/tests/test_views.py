@@ -571,6 +571,7 @@ class TestViews(TestCase):
         self.assertFalse(response.context["is_binary"])
         self.assertEqual(response.context["shape"], shape)
         self.assertNotContains(response, "geobuf@3.0.1")
+        self.assertNotContains(response, 'id="wx_map_loader"')
 
     @mock.patch("backend.views.offices.get_cwa_shape")
     def test_office_strips_large_shape(self, mock_get_cwa_shape):
@@ -585,6 +586,7 @@ class TestViews(TestCase):
         self.assertTrue(response.context["is_binary"])
         self.assertIsNone(response.context["shape"])
         self.assertContains(response, "geobuf@3.0.1")
+        self.assertContains(response, 'id="wx_map_loader"')
 
     def test_afd_index_with_wfo_changed(self):
         """Tests getting the AFD index where the WFO changed."""

@@ -559,6 +559,7 @@ class TestCountyViews(TestCase):
         outer_ring = public["alerts"]["items"][0]["geometry"]["coordinates"][0][0]
         self.assertEqual(max(x for x, _ in outer_ring), 5)
         self.assertNotContains(response, "geobuf@3.0.1")
+        self.assertNotContains(response, 'id="wx_map_loader"')
 
     @mock.patch("backend.interop.get_county_data")
     def test_overview_strips_large_geometry(self, mock_get_county_data):
@@ -574,3 +575,4 @@ class TestCountyViews(TestCase):
         self.assertNotIn("shape", public["county"])
         self.assertNotIn("geometry", public["alerts"]["items"][0])
         self.assertContains(response, "geobuf@3.0.1")
+        self.assertContains(response, 'id="wx_map_loader"')
