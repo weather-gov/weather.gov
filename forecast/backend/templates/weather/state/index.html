@@ -4,6 +4,7 @@
 --   Display a searchable list of all states.
 {% endcomment %}
 {% block head_js %}
+  {{ block.super }}
   <script src="{% static 'js/state/index.html.js' %}" type="module"></script>
 {% endblock %}
 {% block page_content %}

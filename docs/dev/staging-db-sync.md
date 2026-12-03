@@ -34,7 +34,7 @@ You'll use these to connect to the <env> database.
 
 Leave this terminal window open (this is your ssh tunnel) and in a new terminal window, run to following commands, dropping in the output of your cf connect-to-service command where indicated:
 
-** Exports all tables _except_ spatial* and weathergov* (i.e. the geo files, etc., that are not necessary to update - doing the entire DB makes docker desktop explode because there's just too much data)
+** Exports all tables _except_ spatial* and weathergov* (i.e. the geo files, etc., that are not necessary to update - doing the entire DB makes podman desktop explode because there's just too much data)
 
 ```bash
 PGPASSWORD='<your_secure_password>' pg_dump -h localhost -p <cf_port> -U <cf_username> -d <cf_db_name> -T 'weathergov*' -T 'spatial*'  --clean --if-exists --no-owner --no-acl -f staging-dump.sql
@@ -44,14 +44,14 @@ PGPASSWORD='<your_secure_password>' pg_dump -h localhost -p <cf_port> -U <cf_use
 
 Then run the following commands, one at a time, substituting the default (local) username and database name:
 
-** Copy the file to the docker container
+** Copy the file to the podman container
 ```bash
-docker cp ~/staging-dump.sql weathergov-django-database-1:/tmp/staging-dump.sql
+podman cp ~/staging-dump.sql weathergov-django-database-1:/tmp/staging-dump.sql
 ```
 
 ** Drop all tables (except weathergov* and spatial* tables) to avoid FK constraints since the user groups ids and page ids etc. etc. don't always match what's in staging
 ```bash
-docker exec -i weathergov-django-database-1 psql -U POSTGRES_USER -d POSTGRES_DB -c "
+podman exec -i weathergov-django-database-1 psql -U POSTGRES_USER -d POSTGRES_DB -c "
 DO \$\$
 DECLARE
     r RECORD;
@@ -70,12 +70,12 @@ END\$\$;
 
 ** Insert the staging data into your local DB
 ```bash
-docker exec -i weathergov-django-database-1 psql -U POSTGRES_USER -d POSTGRES_DB -f /tmp/staging-dump.sql
+podman exec -i weathergov-django-database-1 psql -U POSTGRES_USER -d POSTGRES_DB -f /tmp/staging-dump.sql
 ```
 
 ** Set the wagtail pages to use localhost (it defaults to staging)
 ```bash
-docker compose exec web python manage.py shell -c "
+podman compose exec web python manage.py shell -c "
 from wagtail.models import Site
 site = Site.objects.get(is_default_site=True)
 site.hostname = 'localhost'
@@ -90,7 +90,7 @@ You can log in using one of the test users from staging at http://localhost:8080
 
 If pages aren't populating correctly (or allowing you to add them) you might need to fix the tree by running
 ```bash
-docker compose exec web python manage.py fixtree
+podman compose exec web python manage.py fixtree
 ```
 
 ### Note

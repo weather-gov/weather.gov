@@ -9,6 +9,7 @@
 -- Url: https://beta.weather.gov/forecast/point/43.156/-77.613/analysis/
 {% endcomment %}
 {% block head_js %}
+  {{ block.super }}
   {% include 'weather/point/htmx-page-head-js.html' %}
 {% endblock %}
 

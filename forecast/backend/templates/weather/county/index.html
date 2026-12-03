@@ -5,6 +5,7 @@
 -- Url: https://beta.weather.gov/forecast/county/
 {% endcomment %}
 {% block head_js %}
+  {{ block.super }}
   <script src="{% static 'js/county/index.html.js' %}" type="module"></script>
 {% endblock %}
 {% block page_content %}

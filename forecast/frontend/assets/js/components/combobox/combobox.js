@@ -339,7 +339,7 @@ export default class Combobox extends HTMLElement {
    */
   handleInput(event) {
     if (this.popup) {
-      if (!this.hasAttribute("expanded")) {
+      if (event && !this.hasAttribute("expanded")) {
         this.showPopup();
       }
       if (this.popup.filterText) {

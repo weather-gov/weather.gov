@@ -11,8 +11,9 @@
 {% endblock %}
 {% block head_js %}
   <script type="module"
-          src="{% static 'js/state/ghwo.html.js' %}"
-          type="module"></script>
+  src="{% static 'js/state/ghwo.html.js' %}"
+  type="module"></script>
+  {{ block.super }}
 {% endblock %}
 {% block page_content %}
   <div class="bg-primary-dark">
