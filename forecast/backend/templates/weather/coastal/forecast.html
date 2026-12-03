@@ -58,7 +58,7 @@
                         class="display-flex flex-row usa-list--unstyled">
                       {% for period in periods %}
                         <li class="padding-y-1 coastal-jump-link">
-                          <a href="#{{ period.name }}" class="usa-link font-body-xs">{{ period.name }}</a>
+                          <a href="#{{ period.number }}" class="usa-link font-body-xs">{{ period.name }}</a>
                         </li>
                       {% endfor %}
                     </ol>
@@ -68,7 +68,7 @@
                   {% for period in periods %}
                     <li>
                       <div class="margin-bottom-2 bg-white padding-y-205 padding-x-205">
-                        <h3 id="{{ period.name }}"
+                        <h3 id="{{ period.number }}"
                             class="text-normal text-primary-dark margin-y-0">{{ period.name }}</h3>
                         <p class="line-height-sans-4 font-body-xs margin-top-05 margin-bottom-0 measure-8">{{ period.detailedForecast }}</p>
                       </div>

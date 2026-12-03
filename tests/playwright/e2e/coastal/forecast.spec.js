@@ -13,7 +13,7 @@ describe("Marine Coastal > Zone > Forecast", () => {
 
   beforeEach(async ({ page }) => {
     await page.goto(
-      services.webApp("/forecast/marine/coastal/PHZ117/forecast/"),
+      services.webApp("/forecast/marine/coastal/PHZ117/overview/"),
       {
         waitUntil: "load",
       },
