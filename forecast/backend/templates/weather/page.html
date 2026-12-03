@@ -9,10 +9,11 @@
   {% block page_head_css %}{% endblock %}
 {% endblock %}
 {% block head_js %}
+  <script type="module" src="{% static 'js/page.html.js' %}"></script>
   {% comment %}
-    # Please do not put any script tags here.
-    # Use page.html.js or put them in base.html
-    # or put them in the `head_js` block on a child page.
+    # Please do not put any additional script tags here.
+    # Use page.html.js, base.html, or the `head_js` block in the child template. 
+    # Use block.super in `head_js` to retain the page.html.js script import.
   {% endcomment %}
 {% endblock %}
 {% block page_top %}

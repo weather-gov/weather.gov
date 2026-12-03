@@ -3,9 +3,6 @@
  * Used by: point/overview.html
  */
 
-// Nota bene: JS used on every page goes in page.html.js.
-import "./page.html.js";
-
 import "./localizeTimestamps.js";
 import "./radar.js";
 import "./components/saved-locations-button.js";

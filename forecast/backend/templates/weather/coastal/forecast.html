@@ -5,6 +5,7 @@
 -- Url: https://beta.weather.gov/forecast/marine/coastal/ANZ500/forecast/
 {% endcomment %}
 {% block head_js %}
+  {{ block.super }} 
   {{ zone_shape|json_script:"coastal-zone-shape" }}
 {% endblock %}
 {% block page_end_js %}

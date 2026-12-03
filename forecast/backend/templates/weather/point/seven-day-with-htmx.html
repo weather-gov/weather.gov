@@ -10,6 +10,7 @@
 {% endcomment %}
 
 {% block head_js %}
+  {{ block.super }}
   {% include 'weather/point/htmx-page-head-js.html' %}
 {% endblock %}
 

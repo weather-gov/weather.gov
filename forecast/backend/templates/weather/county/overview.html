@@ -5,6 +5,7 @@
 -- Url: https://beta.weather.gov/forecast/county/01077/
 {% endcomment %}
 {% block head_js %}
+  {{ block.super }}
   {{ data.public|json_script:"county-data" }}
   <script id="county-metadata" type="application/json">
     {

@@ -9,7 +9,10 @@
   <link rel="prefetch" href="{% url 'state_risks' state_abbrev %}" />
   <link rel="prefetch" href="{% url 'state_radar' state_abbrev %}" />
 {% endblock %}
-{% block head_js %}{{ state_public|json_script:"state-data" }}{% endblock %}
+{% block head_js %}
+  {{ block.super }}
+  {{ state_public|json_script:"state-data" }}
+{% endblock %}
 {% block page_end_js %}
   <script type="module"
           src="{% static 'js/state/analysis.html.js' %}"

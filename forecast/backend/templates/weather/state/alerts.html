@@ -21,6 +21,7 @@
         href="{% static 'css/MarkerCluster.Default@1.4.1.css' %}" />
 {% endblock %}
 {% block head_js %}
+  {{ block.super }}
   {# Data Bridge for JS #}
   {{ alerts|json_script:"alerts-data" }}
   <script id="state-metadata" type="application/json">
