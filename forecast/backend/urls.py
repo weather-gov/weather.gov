@@ -47,7 +47,7 @@ urlpatterns = [
     path("forecast/marine/coastal/", coastal.index, name="coastal_index"),
     path("forecast/marine/coastal/<zoneid:zone_id>/", coastal.coastal_alerts, name="coastal_overview"),
     path("forecast/marine/coastal/<zoneid:zone_id>/alerts/", coastal.coastal_alerts, name="coastal_alerts"),
-    path("forecast/marine/coastal/<zoneid:zone_id>/forecast/", coastal.coastal_forecast, name="coastal_forecast"),
+    path("forecast/marine/coastal/<zoneid:zone_id>/overview/", coastal.coastal_forecast, name="coastal_forecast"),
     path("forecast/marine/coastal/<zoneid:zone_id>/conditions/", coastal.coastal_conditions, name="coastal_conditions"),
     # County pages
     path("forecast/county/", county.index, name="county_index"),
