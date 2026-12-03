@@ -37,7 +37,7 @@
                   {{ bin.label }}
                 </span>
                 <span class="font-body-sm text-bold text-primary-darker">
-                  {% trans_with_args "units.inches.01" inches=bin.amount|floatformat:2 %}
+                  {% trans_with_args "units.inches.01" inches=bin.amount|floatformat:panel.decimals %}
                 </span>
               </div>
             {% endfor %}
@@ -82,7 +82,7 @@
                     <tbody>
                       {% for row in panel.probabilities %}
                         <tr>
-                          <th scope="row">{% trans_with_args "units.inches.01" inches=row.atLeast|floatformat:2 %}</th>
+                          <th scope="row">{% trans_with_args "units.inches.01" inches=row.atLeast|floatformat:panel.decimals %}</th>
                           <td>{% trans_with_args "units.percent.01" percent=row.percent %}</td>
                         </tr>
                       {% endfor %}
