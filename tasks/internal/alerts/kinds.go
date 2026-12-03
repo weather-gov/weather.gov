@@ -11,7 +11,8 @@ const (
 )
 
 var storedKinds = map[string]bool{
-	KindLand: true,
+	KindLand:   true,
+	KindMarine: true,
 }
 
 const unmappedPriority = math.MaxInt

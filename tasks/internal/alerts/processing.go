@@ -104,6 +104,7 @@ func processAlert(feature *SourceFeature, now time.Time, knownZones map[string]b
 			AlertJSON: alertJSON,
 			Counties:  []byte("[]"),
 			States:    []byte("[]"),
+			Zones:     []byte("[]"),
 			AlertKind: metadata.Kind,
 		}, true, nil
 	}
@@ -189,6 +190,12 @@ func processAlert(feature *SourceFeature, now time.Time, knownZones map[string]b
 		states = append(states, substrTo(county, 2))
 	}
 
+	// Not deduplicated, so some alerts might be in both a county and a zone
+	zones := make([]string, 0, len(properties.Geocode.UGC))
+	for _, ugc := range properties.Geocode.UGC {
+		zones = append(zones, ugc)
+	}
+
 	geometry, err := resolveGeometry(feature, knownZones)
 	if err != nil {
 		return Row{}, false, err
@@ -210,12 +217,17 @@ func processAlert(feature *SourceFeature, now time.Time, knownZones map[string]b
 	if err != nil {
 		return Row{}, false, err
 	}
+	zonesJSON, err := json.Marshal(zones)
+	if err != nil {
+		return Row{}, false, err
+	}
 
 	return Row{
 		Hash:      feature.Hash,
 		AlertJSON: alertJSON,
 		Counties:  countiesJSON,
 		States:    statesJSON,
+		Zones:     zonesJSON,
 		AlertKind: metadata.Kind,
 		Geometry:  geometry,
 	}, true, nil

@@ -50,11 +50,11 @@ func TestEventToMetadata_HasTheHighestSeverityEvents(t *testing.T) {
 }
 
 func TestStoredKinds(t *testing.T) {
-	if !storedKinds[KindLand] {
-		t.Errorf("expected land alerts to be stored, got %v", storedKinds)
+	if !storedKinds[KindMarine] || !storedKinds[KindLand] {
+		t.Errorf("expected land alerts and marine alerts to be stored, got %v", storedKinds)
 	}
-	if storedKinds[KindMarine] || storedKinds[KindOther] {
-		t.Errorf("expected marine and other-kind alerts to stay tombstoned, got %v", storedKinds)
+	if storedKinds[KindOther] {
+		t.Errorf("expected other-kind alerts to stay tombstoned, got %v", storedKinds)
 	}
 }
 

@@ -48,7 +48,7 @@ type Metadata struct {
 	Priority int    `json:"priority"`
 }
 
-// The alertjson payload for a land alert
+// The alertjson payload for a land or marine alert
 type Alert struct {
 	Hash        string     `json:"hash"`
 	ID          string     `json:"id"`
@@ -70,7 +70,7 @@ type Alert struct {
 	Finish *string `json:"finish"`
 }
 
-// The alertjson payload for a non-land alert
+// The alertjson payload for an unstored alert kind
 type Tombstone struct {
 	Metadata Metadata `json:"metadata"`
 }
@@ -137,6 +137,7 @@ type Row struct {
 	AlertJSON []byte
 	Counties  []byte
 	States    []byte
+	Zones     []byte
 	AlertKind string
 	Geometry  *Geometry
 }

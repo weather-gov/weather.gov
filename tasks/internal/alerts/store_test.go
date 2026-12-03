@@ -147,8 +147,8 @@ func TestQueueRow_Tombstone(t *testing.T) {
 	if batch.Len() != 1 {
 		t.Fatalf("expected 1 queued statement, got %d", batch.Len())
 	}
-	if arguments := batch.QueuedQueries[0].Arguments; arguments[5] != nil {
-		t.Errorf("expected a nil shape, got %v", arguments[5])
+	if arguments := batch.QueuedQueries[0].Arguments; arguments[6] != nil {
+		t.Errorf("expected a nil shape, got %v", arguments[6])
 	}
 }
 
@@ -167,8 +167,8 @@ func TestQueueRow_Shape(t *testing.T) {
 	if !strings.Contains(batch.QueuedQueries[0].SQL, "weathergov_geo_alerts_cache_staging") {
 		t.Errorf("expected the insert to target staging, got:\n%s", batch.QueuedQueries[0].SQL)
 	}
-	if arguments := batch.QueuedQueries[0].Arguments; arguments[5] != string(shape) {
-		t.Errorf("expected the shape bound as $6, got %v", arguments[5])
+	if arguments := batch.QueuedQueries[0].Arguments; arguments[6] != string(shape) {
+		t.Errorf("expected the shape bound as $7, got %v", arguments[6])
 	}
 }
 
@@ -192,7 +192,7 @@ func TestQueueRow_Union(t *testing.T) {
 	if count := strings.Count(sql, "ST_Union"); count != 1 {
 		t.Errorf("expected ST_Union exactly once, got %d:\n%s", count, sql)
 	}
-	if arguments := batch.QueuedQueries[0].Arguments; !reflect.DeepEqual(arguments[5], []string{forecastZone}) {
-		t.Errorf("expected the zone ids bound as $6, got %v", arguments[5])
+	if arguments := batch.QueuedQueries[0].Arguments; !reflect.DeepEqual(arguments[6], []string{forecastZone}) {
+		t.Errorf("expected the zone ids bound as $7, got %v", arguments[6])
 	}
 }
