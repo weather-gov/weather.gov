@@ -314,6 +314,7 @@ def precip_probability(**kwargs):
             {
                 "name": name,
                 "label": label,
+                "decimals": 1 if name == "snow" else 2,
                 "bins": [
                     {"label": slot["label"], "amount": amounts[slot["key"]]["amount"]}
                     for slot in PRECIP_BRACKET_SLOTS

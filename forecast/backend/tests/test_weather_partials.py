@@ -568,6 +568,7 @@ class TestWeatherPartials(TestCase):
                 {
                     "name": "rain",
                     "label": "the liquid one",
+                    "decimals": 2,
                     "bins": [
                         {"label": slot["label"], "amount": amount}
                         for slot, amount in zip(weather_partials.PRECIP_BRACKET_SLOTS, [0.1, 0.42, 1.25], strict=True)
@@ -599,6 +600,7 @@ class TestWeatherPartials(TestCase):
                 "the liquid one",
             ],
         )
+        self.assertEqual([panel["decimals"] for panel in actual["panels"]], [1, 2, 2])
 
     @mock.patch("backend.templatetags.weather_partials._")
     def test_precip_probability_without_a_range(self, mock_gettext_lazy):
