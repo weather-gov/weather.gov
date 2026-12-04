@@ -63,9 +63,8 @@ export const showMapError = (elementId) => {
   document
     .getElementById("wx-alert-map-error")
     .classList.remove("display-none");
-  document
-    .getElementById(elementId)
-    .closest("wx-alert-map, wx-wfo-map").style.display = "none";
+  document.getElementById(elementId).closest("[data-wx-map]").style.display =
+    "none";
 };
 
 /** Fade out the map loading overlay once the shapes are drawn */
@@ -109,4 +108,96 @@ export const addZoomControls = (map, { zoomOutTitle, zoomInTitle }) => {
       zoomOutTitle: zoomOutTitle ?? "Zoom out",
     })
     .addTo(map);
+};
+
+/** Attach an expand/collapse button that resizes the map's container */
+export const addExpandControl = (
+  map,
+  { expandTitle, collapseTitle, onToggle },
+) => {
+  const L = window.L;
+
+  /** A custom expand/shrink button for the map container. */
+  const ExpandControl = L.Control.extend({
+    options: {
+      position: "topright",
+    },
+
+    onAdd: function (map) {
+      this.map = map;
+      this.container = map.getContainer().parentElement;
+      this.button = document.createElement("button");
+      this.button.classList.add("wx-radar-expand", "padding-0", "margin-1");
+      this.buttonSetToExpand();
+      this.button.addEventListener("click", this._resize.bind(this));
+      return this.button;
+    },
+
+    buttonSetToExpand: function () {
+      this.button.innerHTML = `<svg role="img" aria-hidden="true" class="width-full height-full"><use xlink:href="/public/images/uswds/sprite.svg#zoom_out_map"></use></svg>`;
+      this.button.setAttribute("aria-label", `${expandTitle}`);
+    },
+
+    buttonSetToCollapse: function () {
+      this.button.innerHTML = `<svg role="img" aria-hidden="true" class="width-full height-full"><use xlink:href="/public/images/spritesheet.svg#wx_zoom-in-map"></use></svg>`;
+      this.button.setAttribute("aria-label", `${collapseTitle}`);
+    },
+
+    _resize: function () {
+      onToggle(this.container);
+      this.button.classList.toggle("wx-map-control__expanded");
+      if (this.button.classList.contains("wx-map-control__expanded")) {
+        this.buttonSetToCollapse();
+      } else {
+        this.buttonSetToExpand();
+      }
+
+      // Critical for Leaflet to recalculate the canvas size
+      this.map.invalidateSize();
+    },
+
+    onRemove: function () {
+      // noop
+    },
+  });
+  new ExpandControl().addTo(map);
+};
+
+/** Polygon styles for alerts by level */
+export const ALERT_STYLES = {
+  warning: {
+    fillColor: "#D83933",
+    color: "#FB5A47",
+    opacity: 0.85,
+    fillOpacity: 0.3,
+  },
+  watch: {
+    fillColor: "#D2B93B",
+    color: "#947100",
+    opacity: 0.85,
+    fillOpacity: 0.3,
+  },
+  other: {
+    fillColor: "#B4C1CD",
+    color: "#585E63",
+    opacity: 0.85,
+    fillOpacity: 0.3,
+  },
+};
+
+/** Drop a non-interactive location marker on the map */
+export const addLocationMarker = (map, latlng) => {
+  const L = window.L;
+  const locationIcon = L.divIcon({
+    className: "wx-location-marker",
+  });
+  const marker = L.marker(latlng, {
+    icon: locationIcon,
+    interactive: false,
+    keyboard: false,
+  }).addTo(map);
+
+  // Hide the location marker from screen readers and remove it from the tab
+  // order. It's not interactive, so there's no reason it should be focusable.
+  marker.getElement()?.setAttribute("aria-hidden", "true");
 };

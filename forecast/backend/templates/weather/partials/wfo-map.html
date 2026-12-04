@@ -4,7 +4,7 @@
 {% endcomment %}
 <figure class="margin-0">
   {% include "weather/partials/map-error.html" %}
-  <wx-wfo-map class="display-block wx-wfo-map-container wx-isolation-isolate">
+  <wx-wfo-map class="display-block wx-wfo-map-container wx-isolation-isolate" data-wx-map>
   {% if is_binary %}
     {% include "weather/partials/map-loader.html" %}
   {% endif %}

@@ -8,6 +8,10 @@ import { checkForLeaflet } from "./util.js";
 
 const MAP_ID = "wx_coastal_alert_map";
 
+const { trans } = JSON.parse(
+  document.getElementById("coastal-alerts-metadata").textContent,
+);
+
 const setupCoastalMap = () => {
   try {
     const zoneShape = JSON.parse(
@@ -15,11 +19,10 @@ const setupCoastalMap = () => {
     );
     shiftAleutians(zoneShape);
 
-    const container = document.querySelector("wx-alert-map");
     const map = createBaseMap(MAP_ID, { zoomControl: false });
     addZoomControls(map, {
-      zoomInTitle: container.dataset.zoomIn,
-      zoomOutTitle: container.dataset.zoomOut,
+      zoomInTitle: trans.map_zoom_in_title,
+      zoomOutTitle: trans.map_zoom_out_title,
     });
 
     const boundary = window.L.geoJSON(zoneShape, {

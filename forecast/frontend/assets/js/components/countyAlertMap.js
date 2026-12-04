@@ -1,6 +1,6 @@
 import { createAlertMap } from "./alertMap.js";
 import { decodeGeobuf, fetchGeobuf } from "./geobuf.js";
-import { hideMapLoader, showMapError } from "./map.js";
+import { addLocationMarker, hideMapLoader, showMapError } from "./map.js";
 import { checkForLeaflet } from "./util.js";
 
 const MAP_ID = "wx_county_alert_map";
@@ -67,20 +67,10 @@ const showUserLocation = async (map) => {
     const result = await navigator.permissions.query({ name: "geolocation" });
     if (result.state === "granted") {
       navigator.geolocation.getCurrentPosition((position) => {
-        const locationIcon = window.L.divIcon({
-          className: "wx-location-marker",
-        });
-        window.L.marker([position.coords.latitude, position.coords.longitude], {
-          icon: locationIcon,
-          interactive: false,
-        }).addTo(map);
-        // Hide the location marker from screen readers and remove it from the tab
-        // order. It's not interactive, so there's no reason it should be focusable.
-        const locationMarker = document.querySelector(
-          ".leaflet-marker-icon.wx-location-marker",
-        );
-        locationMarker?.setAttribute("aria-hidden", "true");
-        locationMarker?.setAttribute("tabindex", "-1");
+        addLocationMarker(map, [
+          position.coords.latitude,
+          position.coords.longitude,
+        ]);
       });
     }
   } catch (error) {

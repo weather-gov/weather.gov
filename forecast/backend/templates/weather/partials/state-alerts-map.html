@@ -2,7 +2,7 @@
 -- Template purpose: Display a clickable map of weather alerts for a state.
 {% endcomment %}
 {% include "weather/partials/map-error.html" %}
-<wx-alert-map class="display-block wx-state-alert-map-container wx-isolation-isolate">
+<wx-alert-map class="display-block wx-state-alert-map-container wx-isolation-isolate" data-wx-map>
 {% include "weather/partials/map-loader.html" %}
 <div id="wx-state-alert-map" class="height-full"></div>
 <div class="wx_alert_map_legend display-flex flex-wrap flex-align-center margin-top-1">
