@@ -1,4 +1,10 @@
-import { addZoomControls, createBaseMap, shiftAleutians } from "./map.js";
+import {
+  ALERT_STYLES,
+  addExpandControl,
+  addZoomControls,
+  createBaseMap,
+  shiftAleutians,
+} from "./map.js";
 
 const ICON_URLS = {
   warning: "/public/images/weather/wx_alerticon_circle_warning.svg",
@@ -17,24 +23,7 @@ const styles = {
     dashArray: "1 4",
     lineCap: "round",
   },
-  warning: {
-    fillColor: "#D83933",
-    color: "#FB5A47",
-    opacity: 0.85,
-    fillOpacity: 0.3,
-  },
-  watch: {
-    fillColor: "#D2B93B",
-    color: "#947100",
-    opacity: 0.85,
-    fillOpacity: 0.3,
-  },
-  other: {
-    fillColor: "#B4C1CD",
-    color: "#585E63",
-    opacity: 0.85,
-    fillOpacity: 0.3,
-  },
+  ...ALERT_STYLES,
   active: {
     fillOpacity: 0.5,
   },
@@ -80,50 +69,11 @@ export const createAlertMap = ({
     zoomInTitle: zoomInTitle,
   });
 
-  /** A custom expand/shrink button for the map container. */
-  const ExpandControl = L.Control.extend({
-    options: {
-      position: "topright",
-    },
-
-    onAdd: function (map) {
-      this.map = map;
-      this.container = map.getContainer().parentElement;
-      this.button = document.createElement("button");
-      this.button.classList.add("wx-radar-expand", "padding-0", "margin-1");
-      this.buttonSetToExpand();
-      this.button.addEventListener("click", this._resize.bind(this));
-      return this.button;
-    },
-
-    buttonSetToExpand: function () {
-      this.button.innerHTML = `<svg role="img" aria-hidden="true" class="width-full height-full"><use xlink:href="/public/images/uswds/sprite.svg#zoom_out_map"></use></svg>`;
-      this.button.setAttribute("aria-label", `${expandTitle}`);
-    },
-
-    buttonSetToCollapse: function () {
-      this.button.innerHTML = `<svg role="img" aria-hidden="true" class="width-full height-full"><use xlink:href="/public/images/spritesheet.svg#wx_zoom-in-map"></use></svg>`;
-      this.button.setAttribute("aria-label", `${collapseTitle}`);
-    },
-
-    _resize: function () {
-      onExpandToggle(this.container);
-      this.button.classList.toggle("wx-map-control__expanded");
-      if (this.button.classList.contains("wx-map-control__expanded")) {
-        this.buttonSetToCollapse();
-      } else {
-        this.buttonSetToExpand();
-      }
-
-      // Critical for Leaflet to recalculate the canvas size
-      this.map.invalidateSize();
-    },
-
-    onRemove: function () {
-      // noop
-    },
+  addExpandControl(map, {
+    expandTitle,
+    collapseTitle,
+    onToggle: onExpandToggle,
   });
-  new ExpandControl().addTo(map);
 
   // Styles and icons
   const MapIcon = L.Icon.extend({

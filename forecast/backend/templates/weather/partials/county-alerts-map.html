@@ -4,7 +4,7 @@
 -- Used by: county/overview.html
 {% endcomment %}
 {% include "weather/partials/map-error.html" %}
-<wx-alert-map class="display-block wx-county-alert-map-container wx-isolation-isolate position-sticky top-1">
+<wx-alert-map class="display-block wx-county-alert-map-container wx-isolation-isolate position-sticky top-1" data-wx-map>
 {% if is_binary %}
   {% include "weather/partials/map-loader.html" %}
 {% endif %}
