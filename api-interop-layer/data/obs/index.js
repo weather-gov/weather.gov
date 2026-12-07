@@ -69,16 +69,23 @@ const urlFromStation = (station, { limit = 1 } = {}) => {
   return `/stations/${station.properties.stationIdentifier}/observations?limit=${limit}`;
 };
 
-const fetchObservation = async (station, options = {}) => {
+const fetchObservation = async (station, bundle = null, options = {}) => {
   const url = urlFromStation(station, options);
 
-  const foundInCache = await getFromRedis(url);
-  if (foundInCache) {
-    return foundInCache;
+  if (!bundle) {
+    const foundInCache = await getFromRedis(url);
+    if (foundInCache) {
+      return foundInCache;
+    }
   }
 
   try {
-    const [data, headers] = await requestJSONWithHeaders(connectionPool, url);
+    let data, headers;
+    if (bundle) {
+      data = await bundle.getReference(url);
+    } else {
+      [data, headers] = await requestJSONWithHeaders(connectionPool, url);
+    }
 
     if (!Array.isArray(data.features) || data.features.length === 0) {
       observationsLogger.warn(
@@ -97,9 +104,13 @@ const fetchObservation = async (station, options = {}) => {
     }
 
     // Attempt to cache the result according to the
-    // TTL given by the header
-    const ttl = parseTTLFromHeaders(headers, DEFAULT_OBSERVATIONS_CACHE_TTL);
-    await saveToRedis(url, observation, ttl);
+    // TTL given by the header.
+    // Only attempt to save from cache if we are not reading
+    // from bundled data.
+    if (!bundle) {
+      const ttl = parseTTLFromHeaders(headers, DEFAULT_OBSERVATIONS_CACHE_TTL);
+      await saveToRedis(url, observation, ttl);
+    }
 
     return observation;
   } catch (e) {
@@ -121,6 +132,7 @@ const fetchObservation = async (station, options = {}) => {
 export default async (
   { grid: { wfo, x, y }, point: { latitude, longitude } },
   db,
+  bundle = null,
 ) => {
   const isPacific = PACIFIC_STATION_WFOS.includes(wfo);
   const obsOptions = isPacific ? PACIFIC_STATION_OBSERVATIONS : {};
@@ -145,10 +157,10 @@ export default async (
   let station = stations.shift();
 
   const others = stations.map((station) =>
-    fetchObservation(station, obsOptions),
+    fetchObservation(station, bundle, obsOptions),
   );
 
-  let observation = await fetchObservation(station, obsOptions);
+  let observation = await fetchObservation(station, bundle, obsOptions);
 
   if (!isObservationValid(observation)) {
     observationsLogger.warn(

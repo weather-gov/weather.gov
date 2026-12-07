@@ -49,6 +49,15 @@ describe("route: point", () => {
             },
           },
         },
+        query: {
+          type: "object",
+          properties: {
+            bundle: {
+              type: "string",
+              pattern: "^[0-9A-Za-z]+$",
+            },
+          },
+        },
       });
     });
 

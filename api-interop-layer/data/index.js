@@ -47,7 +47,7 @@ if (enableBackgroundProcessing()) {
   backgroundWorker.postMessage({ action: "start" });
 }
 
-const getDataForPoint = async (lat, lon) => {
+const getDataForPoint = async (lat, lon, bundle = null) => {
   forecastLogger.trace({ lat, lon }, "fetching forecast");
   const { point, place, grid } = await getPointData(lat, lon);
   const blockMarine =
@@ -87,9 +87,9 @@ const getDataForPoint = async (lat, lon) => {
       // Zone-resolved grids have no gridpoint, so forecast from PFM and skip WPC
       grid.zone
         ? getPfmForecast({ grid, place })
-        : getForecast({ grid, place }),
-      getObservations({ grid, point }, dbConnection),
-      getWeatherStory(grid.wfo),
+        : getForecast({ grid, place }, bundle),
+      getObservations({ grid, point }, dbConnection, bundle),
+      getWeatherStory(grid.wfo, bundle),
       grid.zone ? { error: true } : getWpcProbPrecip(grid),
     ]).then(([forecastData, obsData, weatherStoryData, wpcProbData]) => {
       // The forecast endpoint returns extra information about the grid. Why? I

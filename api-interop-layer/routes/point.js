@@ -1,4 +1,5 @@
 import { getDataForPoint } from "../data/index.js";
+import { Bundle } from "../data/bundles/BundleCache.js";
 
 export const method = "GET";
 
@@ -20,13 +21,36 @@ export const schema = {
       },
     },
   },
+  query: {
+    type: "object",
+    properties: {
+      bundle: {
+        type: "string",
+        pattern: "^[0-9A-Za-z]+$",
+      },
+    },
+  },
 };
 
 export const handler = async (request) => {
   const { latitude, longitude } = request.params;
 
+  let bundle = null;
+  if (request.query && request.query.bundle) {
+    bundle = new Bundle(request.query.bundle);
+  }
+
   try {
-    const data = await getDataForPoint(latitude, longitude);
+    const data = await getDataForPoint(latitude, longitude, bundle);
+
+    if (bundle) {
+      data["@bundle"] = {
+        name: bundle.name,
+        endpoints: bundle.retrievedEndpoints,
+        notFound: bundle.emptyEndpoints,
+        allReferences: await bundle.getAllReferenceKeys(),
+      };
+    }
 
     if (data.error) {
       return { data, status: data.status, error: data.error };

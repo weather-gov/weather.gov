@@ -8,8 +8,19 @@ const briefingsLogger = logger.child({ subsystem: "briefings" });
 // 1 hr
 const DEFAULT_BRIEFING_CACHE_TTL = 3600;
 
-export const getBriefing = async (wfo) => {
+const unwrapBriefing = (briefingResult) => {
+  return briefingResult && briefingResult.briefing
+    ? { briefing: briefingResult.briefing }
+    : { briefing: null };
+};
+
+export const getBriefing = async (wfo, bundle = null) => {
   const url = `/offices/${wfo}/briefing`;
+
+  if (bundle) {
+    const bundleData = await bundle.getReference(url);
+    return unwrapBriefing(bundleData);
+  }
 
   try {
     // Attempt to pull from the cache
@@ -39,10 +50,7 @@ export const getBriefing = async (wfo) => {
     // }
 
     // Because we use 'throw', we know if we reach this line, the request succeeded.
-    const briefing =
-      result && result.briefing
-        ? { briefing: result.briefing }
-        : { briefing: null };
+    const briefing = unwrapBriefing(result);
 
     const ttl = parseTTLFromHeaders(headers, DEFAULT_BRIEFING_CACHE_TTL);
     await saveToRedis(url, briefing, ttl);
@@ -79,10 +87,10 @@ export const getBriefing = async (wfo) => {
  * @param {string[]} wfos - An array of WFO codes
  * @returns {object} briefing data
  */
-export const getBriefingsForWFOs = async (wfos) => {
+export const getBriefingsForWFOs = async (wfos, bundle = null) => {
   return Promise.all(
     wfos.map((wfo) => {
-      return getBriefing(wfo).then((briefing) => {
+      return getBriefing(wfo, bundle).then((briefing) => {
         briefing.officeId = wfo.toUpperCase();
         return briefing;
       });
