@@ -8,10 +8,16 @@ const weatherStoriesLogger = logger.child({ subsystem: "weatherstories" });
 // 1 hr
 const DEFAULT_STORIES_CACHE_TTL = 3600;
 
-export default async (wfo) => {
+export default async (wfo, bundle = null) => {
   try {
     // Try to pull from the cache first
     const url = `/offices/${wfo}/weatherstories`;
+
+    if (bundle) {
+      const bundleData = await bundle.getReference(url);
+      return bundleData?.stories || [];
+    }
+
     const foundInCache = await getFromRedis(url);
     if (foundInCache) {
       return foundInCache;

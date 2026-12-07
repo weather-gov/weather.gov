@@ -189,7 +189,7 @@ export const toGridpoint = (steps) => {
 };
 
 // Zone-resolved grids run the gridpoint pipeline on PFM + SFT shaped as API responses
-export default async ({ grid, place }) => {
+export default async ({ grid, place }, bundle = null) => {
   const location = PRODUCT_LOCATIONS[grid.wfo];
   const [pfm, sft] = await Promise.all([
     getLatestProduct("PFM", location),
@@ -230,14 +230,11 @@ export default async ({ grid, place }) => {
     return { gridData: {}, daily: { error: true } };
   }
 
-  return getForecast(
-    { grid, place },
-    {
-      gridpoint: async (_, place, hours) =>
-        gridpoint(gridpointData, hours, place),
-      daily: async (_, place) => daily(forecast, place),
-      hourly: async (_, hours) => hourly(hourlyData, hours),
-      nonHourly: true,
-    },
-  );
+  return getForecast({ grid, place }, bundle, {
+    gridpoint: async (_, place, hours) =>
+      gridpoint(gridpointData, hours, place),
+    daily: async (_, place) => daily(forecast, place),
+    hourly: async (_, hours) => hourly(hourlyData, hours),
+    nonHourly: true,
+  });
 };
