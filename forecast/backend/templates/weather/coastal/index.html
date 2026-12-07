@@ -5,11 +5,26 @@
 {% endcomment %}
 {% block head_js %}
   {{ block.super }}
-  {% comment %} Place holder for coastal js {% endcomment %}
+  <script id="coastal-index-metadata" type="application/json">
+    {
+      "trans": {
+        "map_zoom_out_title": "{{'coastal.index.map-zoomout.01' | t }}",
+        "map_zoom_in_title": "{{'coastal.index.map-zoomin.01' | t }}",
+        "map_expand_title": "{{'coastal.index.map-expand.01' | t }}",
+        "map_collapse_title": "{{'coastal.index.map-collapse.01' | t }}",
+        "map_card_link": "{{'coastal.index.map-card-link.01' | t }}"
+      }
+    }
+  </script>
 {% endblock %}
 
 {% block page_end_js %}
   <script type="module" src="{% static 'js/coastal/index.html.js' %}"></script>
+  {% include "weather/scripts/leaflet.html" %}
+  {% include "weather/scripts/geobuf.html" %}
+{% endblock %}
+{% block page_head_css %}
+  {% include "weather/scripts/leaflet-css.html" %}
 {% endblock %}
 
 {% block page_content %}
@@ -21,7 +36,7 @@
     </div>
       <h2 class="text-normal font-sans-sm margin-bottom-1">{{ "coastal.heading.index-toggle.01" | t }}</h2>
       <wx-tabs id="coastal-toggle" class="grid-row">
-        <div class="usa-button-group usa-button-group--segmented grid-row grid-col tablet:grid-col-8 desktop:grid-col-6" role="tablist">
+        <div class="usa-button-group usa-button-group--segmented grid-row grid-col tablet:grid-col-9 tablet-lg:grid-col-6" role="tablist">
           <button 
               id="coastal-toggle-map"
               type="button" 

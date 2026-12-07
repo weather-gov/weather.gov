@@ -4,5 +4,23 @@
 -- Used by: backend.templatetags.weather_partials.coastal_index_map
 {% endcomment %}
 <div id="coastal-toggle-panel-map" aria-labelledby="coastal-toggle-map" data-tabpanel-selected="true" role="tabpanel">
-    <div class="padding-y-3">{{ "coastal.heading.index-map-coming.01" | t }}</div>
+  <div class="padding-y-3">
+    {% include "weather/partials/map-error.html" %}
+    <wx-coastal-map class="display-block position-relative wx-coastal-index-map-container wx-isolation-isolate" data-wx-map aria-label="{{ 'coastal.index.map-label.01'|t }}">
+    {% include "weather/partials/map-loader.html" %}
+    <div id="wx_coastal_index_map" class="height-full width-full"></div>
+    <div class="wx-coastal-index-map-card display-none bg-white radius-md padding-2" aria-live="polite">
+      <div class="display-flex flex-align-start flex-justify">
+        <p class="wx-coastal-index-map-card__name margin-0 margin-right-1 text-bold line-height-sans-3"></p>
+        <button type="button" class="wx-coastal-index-map-card__close usa-button usa-button--unstyled width-auto padding-0">
+          <img src="{% static 'images/uswds/usa-icons/close.svg' %}"
+               class="display-block width-3 height-3"
+               role="img"
+               alt="{{ 'coastal.index.map-card-close.01'|t }}" />
+        </button>
+      </div>
+      <a class="wx-coastal-index-map-card__link usa-link display-inline-block margin-top-1" href=""></a>
+    </div>
+    </wx-coastal-map>
+  </div>
 </div>

@@ -3,6 +3,7 @@ import {
   addExpandControl,
   addZoomControls,
   createBaseMap,
+  fitToLayer,
   shiftAleutians,
 } from "./map.js";
 
@@ -219,7 +220,7 @@ export const createAlertMap = ({
 
   // zoom to the outline (but do not draw it yet)
   const outlineLayer = L.geoJSON(outline, { style: styles.outline });
-  map.fitBounds(outlineLayer.getBounds(), { padding: [15, 15] });
+  fitToLayer(map, outlineLayer);
   const outlineXYBounds = getXYBounds();
   const outlineZoom = map.getZoom();
   let latestZoom = outlineZoom;

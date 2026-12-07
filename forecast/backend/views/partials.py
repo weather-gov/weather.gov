@@ -5,7 +5,7 @@ import geobuf
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
-from django.views.decorators.cache import never_cache
+from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
@@ -21,7 +21,7 @@ from backend.views.geometry import SIMPLIFICATION_METERS
 from backend.views.offices import get_cwa_shape
 from backend.views.risk import process_ghwo_data
 from risk_data.util import get_risk_data_for_county, get_risk_data_for_state
-from spatial.models import WeatherAlertsCache, WeatherCounties, WeatherStates
+from spatial.models import WeatherAlertsCache, WeatherCounties, WeatherStates, WeatherZone
 
 
 @never_cache
@@ -128,6 +128,25 @@ def wx_cwa_boundary_pbf(_, wfo):
     if shape is None:
         raise Http404()
     return geobuf_response(shape)
+
+
+@cache_control(public=True, max_age=3600)
+def wx_coastal_zones_pbf(_):
+    """Return Geobuf-encoded shapes for every coastal marine zone."""
+    zones = WeatherZone.objects.only("id", "name", "shape").filter(type__exact="marine:coastal")
+
+    features = []
+    for zone in zones:
+        shape = zone.shape.transform(3857, clone=True).simplify(SIMPLIFICATION_METERS).transform(4326, clone=True)
+        features.append(
+            {
+                "type": "Feature",
+                "geometry": json.loads(shape.geojson),
+                "properties": {"id": zone.id.rsplit("/", 1)[-1], "name": zone.name},
+            }
+        )
+
+    return geobuf_response({"type": "FeatureCollection", "features": features})
 
 
 def wx_select_state_counties(_request, state_fips):
