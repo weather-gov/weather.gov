@@ -55,6 +55,19 @@ export const shiftAleutians = (boundary, alerts = []) => {
   });
 };
 
+/** Move every feature west of -180 when any of them straddles the antimeridian */
+export const shiftAleutiansFeatures = (collection) => {
+  const geometries = collection.features
+    .map((feature) => feature.geometry)
+    .filter((geometry) => geometry?.coordinates);
+  if (!geometries.some(crossesAntimeridian)) {
+    return;
+  }
+
+  // Shift all of them so zones fully east of 180 stay next to their neighbors
+  geometries.forEach(shiftAntimeridian);
+};
+
 const ESRI_API_KEY =
   "AAPK1dd93729edc54e84ade1ea5dc0f4f9d3EPexfd5qirlO3QtHGBj5JQL7iUYHQOb4yLjfKEYFLcyN9PlMd87lMjjv8D3DxDsQ";
 
@@ -108,6 +121,11 @@ export const addZoomControls = (map, { zoomOutTitle, zoomInTitle }) => {
       zoomOutTitle: zoomOutTitle ?? "Zoom out",
     })
     .addTo(map);
+};
+
+/** Zoom the map to a layer's shapes with the standard edge padding */
+export const fitToLayer = (map, layer, options = {}) => {
+  map.fitBounds(layer.getBounds(), { padding: [15, 15], ...options });
 };
 
 /** Attach an expand/collapse button that resizes the map's container */

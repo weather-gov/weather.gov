@@ -1,6 +1,7 @@
 import {
   addZoomControls,
   createBaseMap,
+  fitToLayer,
   shiftAleutians,
   showMapError,
 } from "./map.js";
@@ -34,9 +35,8 @@ const setupCoastalMap = () => {
         fillOpacity: 0.3,
       },
     });
-    const bounds = boundary.getBounds();
-    if (bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [15, 15] });
+    if (boundary.getBounds().isValid()) {
+      fitToLayer(map, boundary);
     }
     boundary.addTo(map);
   } catch {

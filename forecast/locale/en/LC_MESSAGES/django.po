@@ -1458,8 +1458,26 @@ msgstr "Map"
 msgid "coastal.label.index-toggle-list.01"
 msgstr "List"
 
-msgid "coastal.heading.index-map-coming.01"
-msgstr "Map view is not yet available."
+msgid "coastal.index.map-zoomin.01"
+msgstr "Zoom in on the coastal zone map"
+
+msgid "coastal.index.map-zoomout.01"
+msgstr "Zoom out on the coastal zone map"
+
+msgid "coastal.index.map-label.01"
+msgstr "Map of coastal zones"
+
+msgid "coastal.index.map-expand.01"
+msgstr "Expand coastal zone map to full-screen width"
+
+msgid "coastal.index.map-collapse.01"
+msgstr "Collapse coastal zone map to original size"
+
+msgid "coastal.index.map-card-link.01"
+msgstr "See Coastal Zone Forecast"
+
+msgid "coastal.index.map-card-close.01"
+msgstr "Close"
 
 msgid "coastal.heading.index-list-coming.01"
 msgstr "List view is not yet available."

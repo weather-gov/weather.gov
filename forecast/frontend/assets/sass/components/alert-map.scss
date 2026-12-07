@@ -30,7 +30,8 @@ div.wx_alert_map_legend--county {
 }
 
 .wx-county-alert-map-container,
-.wx-coastal-alert-map-container {
+.wx-coastal-alert-map-container,
+.wx-coastal-index-map-container {
   aspect-ratio: 8/9 !important;
   height: auto !important;
   width: auto !important;
@@ -41,6 +42,7 @@ div.wx_alert_map_legend--county {
 
 .wx-county-alert-map-container,
 .wx-coastal-alert-map-container,
+.wx-coastal-index-map-container,
 .wx-state-alert-map-container {
   // radar-specific tweaks
   button.wx-radar-expand svg {
@@ -127,5 +129,73 @@ div.wx_alert_map_legend--county {
     &.wx-coastal-alert-map-container__expanded {
       aspect-ratio: 3/2 !important;
     }
+  }
+}
+
+.wx-coastal-index-map-container {
+  aspect-ratio: 1/1 !important;
+
+  &.wx-coastal-index-map-container__expanded {
+    aspect-ratio: 3/5 !important;
+  }
+}
+
+@include at-media("tablet") {
+  .wx-coastal-index-map-container {
+    aspect-ratio: 16/9 !important;
+
+    &.wx-coastal-index-map-container__expanded {
+      aspect-ratio: 5/4 !important;
+    }
+  }
+}
+
+/* Coastal zone paths, classes set through Leaflet's className
+-------------------------------------- */
+
+path.wx-coastal-zone {
+  stroke: color("primary-darker");
+  stroke-opacity: 0.9;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+  stroke-linecap: round;
+  fill: color("blue-50v");
+  fill-opacity: 0.15;
+
+  &:hover {
+    fill: color("gray-cool-5");
+    fill-opacity: 0.5;
+  }
+}
+
+path.wx-coastal-zone--selected-casing {
+  stroke: color("white");
+  stroke-opacity: 0.85;
+  stroke-width: 8;
+  fill: none;
+}
+
+path.wx-coastal-zone--selected {
+  stroke: color("primary-darker");
+  stroke-opacity: 0.9;
+  stroke-width: 4;
+  fill: none;
+}
+
+.wx-coastal-index-map-card {
+  // Attribution line (0.75rem x 1.4 line-height) plus the side gap
+  --wx-map-card-bottom: calc(0.75rem * 1.4 + #{units(2)});
+
+  position: absolute;
+  inset: auto units(2) var(--wx-map-card-bottom);
+
+  // Above the Leaflet panes and controls
+  z-index: 1000;
+
+  @include u-shadow(2);
+
+  @include at-media("tablet") {
+    inset: auto units(2) var(--wx-map-card-bottom) auto;
+    width: 320px;
   }
 }

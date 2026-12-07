@@ -79,6 +79,7 @@ urlpatterns = [
     path("wx/county/<fips:countyfips>/", partials.wx_county_boundary_pbf, name="wx_county_boundary"),
     path("wx/county/<fips:countyfips>/alerts", partials.wx_county_alerts_pbf, name="wx_county_alerts"),
     path("wx/cwa/<wfocode:wfo>/", partials.wx_cwa_boundary_pbf, name="wx_cwa_boundary"),
+    path("wx/coastal/zones/", partials.wx_coastal_zones_pbf, name="wx_coastal_zones"),
     # Wagtail
     path("cms/logout/", cms_logout),
     path("cms/", include(wagtailadmin_urls)),

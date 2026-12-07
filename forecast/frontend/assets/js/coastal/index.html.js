@@ -4,3 +4,4 @@
  */
 
 import "../components/Tabs.js";
+import "../components/coastalIndexMap.js";
