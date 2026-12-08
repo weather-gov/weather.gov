@@ -28,12 +28,12 @@ output "rds_port" {
   description = "Port the database listens on."
 }
 
-output "task_security_group_id" {
-  value       = aws_security_group.tasks.id
-  description = "task security group ID"
-}
-
 output "private_subnet_ids" {
   value       = data.aws_subnets.private.ids
-  description = "subnet IDs"
+  description = "Subnet IDs."
+}
+
+output "alb_dns_name" {
+  value       = aws_lb.main.dns_name
+  description = "Django ALB hostname."
 }
