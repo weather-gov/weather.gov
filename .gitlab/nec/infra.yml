@@ -33,6 +33,7 @@ terraform-plan-nec-infra-dev:
     TF_VAR_image_tag: $CI_COMMIT_SHORT_SHA
     TF_VAR_task_order: $NEC_TASK_ORDER
     TF_VAR_gitlab_repo: $GITLAB_REPO
+    TF_VAR_ingress_cidrs: $NEC_INGRESS_CIDRS
   # needs:
   #   - job: terraform-apply-nec-bootstrap-dev
   #     optional: true
@@ -47,6 +48,7 @@ terraform-apply-nec-infra-dev:
     TF_VAR_image_tag: $CI_COMMIT_SHORT_SHA
     TF_VAR_task_order: $NEC_TASK_ORDER
     TF_VAR_gitlab_repo: $GITLAB_REPO
+    TF_VAR_ingress_cidrs: $NEC_INGRESS_CIDRS
   needs:
     - job: terraform-plan-nec-infra-dev
       artifacts: true

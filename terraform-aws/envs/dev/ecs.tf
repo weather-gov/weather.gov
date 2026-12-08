@@ -29,6 +29,11 @@ locals {
       valueFrom = aws_secretsmanager_secret.valkey.arn
     },
   ]
+
+  # NEC_ADDRESS has to be injected at run-time once we know the load balancer address
+  alb_environment = [
+    { name = "NEC_ADDRESS", value = "http://${aws_lb.main.dns_name}" },
+  ]
 }
 
 resource "aws_ecs_cluster" "main" {
@@ -39,7 +44,7 @@ resource "aws_ecs_cluster" "main" {
   }
 }
 
-// for each ECR scheduled task (ghwo, gridcache, wpcprob).
+# for each ECR scheduled task (ghwo, gridcache, wpcprob).
 resource "aws_ecs_task_definition" "tasks" {
   for_each = var.tasks
 
@@ -91,7 +96,7 @@ resource "aws_ecs_task_definition" "tasks" {
   }
 }
 
-// for each ECR service (alerts, django, interop).
+# for each ECR service (alerts, django, interop).
 resource "aws_ecs_task_definition" "services" {
   for_each = var.services
 
@@ -108,11 +113,15 @@ resource "aws_ecs_task_definition" "services" {
       image     = "${var.container_registry}/weathergov-${var.env}-${coalesce(each.value.repository, each.key)}:${var.image_tag}"
       essential = true
 
+      # for load balancing, we must specify the mapped port
+      portMappings = each.key == "django" ? [{ containerPort = 8080, protocol = "tcp" }] : []
+
       # NB: map iteration is lexically ordered so its the same value every time
       environment = concat(
         [for name, value in each.value.environment : { name = name, value = value }],
         local.task_db_environment,
         each.value.requires_cache ? local.cache_environment : [],
+        each.key == "django" ? local.alb_environment : [],
       )
 
       secrets = concat(
@@ -148,6 +157,36 @@ resource "aws_ecs_task_definition" "services" {
   }
 }
 
+resource "aws_service_discovery_private_dns_namespace" "main" {
+  name        = "weathergov-${var.env}.local"
+  description = "weathergov-${var.env} private DNS namespace for ECS services"
+  vpc         = data.aws_vpc.main.id
+
+  tags = {
+    "noaa:subcomponent" = "applicationserver"
+  }
+}
+
+resource "aws_service_discovery_service" "interop" {
+  name = "interop"
+  # required for ministack (this is a dup of dns_config.namespace_id)
+  namespace_id = aws_service_discovery_private_dns_namespace.main.id
+
+  dns_config {
+    namespace_id   = aws_service_discovery_private_dns_namespace.main.id
+    routing_policy = "MULTIVALUE"
+
+    dns_records {
+      ttl  = 10
+      type = "A"
+    }
+  }
+
+  tags = {
+    "noaa:subcomponent" = "applicationserver"
+  }
+}
+
 resource "aws_ecs_service" "services" {
   for_each = var.services
 
@@ -157,9 +196,30 @@ resource "aws_ecs_service" "services" {
   desired_count   = each.value.desired_count
   launch_type     = "FARGATE"
 
+  health_check_grace_period_seconds = each.key == "django" ? 120 : null
+
+  # special case: we only want a service discovery map for the interop
+  dynamic "service_registries" {
+    for_each = each.key == "interop" ? [1] : []
+    content {
+      registry_arn = aws_service_discovery_service.interop.arn
+    }
+  }
+
+  # special case: only django sits behind the ALB.
+  dynamic "load_balancer" {
+    for_each = each.key == "django" ? [1] : []
+    content {
+      target_group_arn = aws_lb_target_group.django.arn
+      container_name   = "django"
+      container_port   = 8080
+    }
+  }
+
+  # SG tasks grants egress while per-service SG grants ingress.
   network_configuration {
     subnets          = data.aws_subnets.private.ids
-    security_groups  = [aws_security_group.tasks.id]
+    security_groups  = [aws_security_group.tasks.id, aws_security_group.service[each.key].id]
     assign_public_ip = false
   }
 
@@ -197,7 +257,8 @@ resource "aws_scheduler_schedule" "schedules" {
       task_definition_arn = aws_ecs_task_definition.tasks[each.key].arn
       launch_type         = "FARGATE"
 
-      # NB make sure this is the same as aws_ecs_service.services.network_configuration
+      # NB for tasks, we use aws_ecs_service.services.network_configuration,
+      # minus its per-service SG since tasks do not allow inbound traffic.
       network_configuration {
         subnets          = data.aws_subnets.private.ids
         security_groups  = [aws_security_group.tasks.id]
@@ -211,6 +272,33 @@ resource "aws_security_group" "tasks" {
   name        = "weathergov-${var.env}-ecs-tasks"
   description = "Egress for weathergov-${var.env} ECS tasks"
   vpc_id      = data.aws_vpc.main.id
+
+  tags = {
+    "noaa:subcomponent" = "applicationserver"
+  }
+}
+
+# create one SG per ECS service so we can scope ingress to another service.
+resource "aws_security_group" "service" {
+  for_each = var.services
+
+  name        = "weathergov-${var.env}-ecs-${each.key}"
+  description = "Ingress for the weathergov-${var.env} ${each.key} ECS service"
+  vpc_id      = data.aws_vpc.main.id
+
+  tags = {
+    "noaa:subcomponent" = "applicationserver"
+  }
+}
+
+# only django may connect to the interop (via service discovery).
+resource "aws_vpc_security_group_ingress_rule" "interop_from_django" {
+  security_group_id            = aws_security_group.service["interop"].id
+  description                  = "Interop from django"
+  referenced_security_group_id = aws_security_group.service["django"].id
+  from_port                    = 8082
+  to_port                      = 8082
+  ip_protocol                  = "tcp"
 
   tags = {
     "noaa:subcomponent" = "applicationserver"

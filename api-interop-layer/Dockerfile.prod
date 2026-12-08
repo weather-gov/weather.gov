@@ -61,5 +61,5 @@ COPY --from=builder /usr/local/share /usr/local/share
 
 USER 1001
 
-EXPOSE 8080
-CMD ["node", "--experimental-loader", "newrelic/esm-loader.mjs", "-r", "newrelic", "main.js"]
+EXPOSE 8082
+CMD ["node", "main.js"]

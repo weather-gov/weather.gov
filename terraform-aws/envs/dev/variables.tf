@@ -61,6 +61,12 @@ variable "gitlab_repo" {
   description = "Gitlab repository URL (required)"
 }
 
+# NB: only for networks outside our VPC
+variable "ingress_cidrs" {
+  type        = string
+  description = "CIDRs allowed to reach the django ALB (required, comma-separated)"
+}
+
 variable "tasks" {
   description = "ECR scheduled task definitions."
 
@@ -131,21 +137,24 @@ variable "services" {
     }
 
     interop = {
-      cpu    = 256
-      memory = 512
+      cpu           = 256
+      memory        = 512
+      desired_count = 1
       environment = {
         API_INTEROP_NEC = "true"
+        PORT            = "8082"
       }
       requires_cache = true
     }
 
     django = {
-      cpu     = 1024
-      memory  = 4096
-      secrets = ["DJANGO_SECRET_KEY"]
+      cpu           = 1024
+      memory        = 4096
+      desired_count = 1
+      secrets       = ["DJANGO_SECRET_KEY"]
       environment = {
         DJANGO_SETTINGS_MODULE = "backend.config.settings.aws"
-        NEC_ADDRESS            = "http://0.0.0.0" # stub for now
+        INTEROP_URL            = "http://interop.weathergov-dev.local:8082"
       }
     }
   }
