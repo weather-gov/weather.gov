@@ -1,5 +1,7 @@
 import * as briefing from "./briefing.js";
 import * as county from "./county.js";
+import * as coastalForecast from "./coastal-forecast.js";
+import * as zone from "./zone.js";
 import * as alertMeta from "./meta/alerts.js";
 import * as point from "./point.js";
 import * as products from "./products.js";
@@ -17,5 +19,7 @@ export default [
   weatherstories,
   afdVersions,
   afdVersionsByWFO,
+  coastalForecast,
+  zone,
   stateAnalysis,
 ];
