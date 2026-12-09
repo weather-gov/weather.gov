@@ -18,9 +18,7 @@ Flow diagram of how alerts are updated:
 
 ## Endpoints
 
-There is currently only one functional endpoint in the interop layer, as it was
-originally conceived as a way of having a one-stop-shop for all the data we
-needed in order to render a location forecast.
+The interop layer provides endpoints for location forecasts and related data.
 
 ### `/point/{lat}/{lon}`
 
@@ -29,6 +27,20 @@ needed in order to render a location forecast.
 Flow diagram of how it works:
 
 ![](diagrams/interop-layer-point.png)
+
+### `/zone/{zoneId}`
+
+Returns the NWS zone resource, including observation stations, WFOs
+and time zones. Zone IDs are case-insensitive. The resource is cached using the
+upstream cache lifetime. An unavailable or invalid zone resource returns 502;
+upstream 403 and 504 responses are mapped to 429 and 504 respectively.
+
+### `/coastal/{zoneId}/forecast`
+
+Returns an array of coastal forecast periods, or an empty array when periods are
+missing. The forecast resource is cached using the upstream cache lifetime. An
+unavailable forecast returns 502; upstream 403 and 504 responses are mapped to
+429 and 504 respectively.
 
 ## Production setup
 
