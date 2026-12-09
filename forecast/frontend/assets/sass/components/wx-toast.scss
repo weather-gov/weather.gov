@@ -1,0 +1,40 @@
+@use "uswds-core" as *;
+@forward "uswds";
+
+wx-toast {
+  background-color: color("primary-lightest");
+  border-radius: units("05");
+  padding: units(1);
+  align-items: flex-start;
+
+  @include u-shadow(2);
+
+  > [slot="heading"] {
+    margin: 0;
+    margin-bottom: units("105");
+
+    @include u-font("body", "xs");
+    @include u-text("bold");
+    @include u-color("gray-cool-90");
+  }
+
+  > [slot="body"] {
+    @include u-font("body", "xs");
+    @include u-color("gray-cool-90");
+
+    margin: 0;
+    margin-top: units("105");
+  }
+
+  > [slot="close-button"] {
+    background-color: transparent;
+    border: none;
+    display: inline-block;
+    margin-left: units("105");
+    padding: 0;
+
+    &:hover {
+      cursor: pointer;
+    }
+  }
+}

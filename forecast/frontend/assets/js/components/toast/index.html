@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Toast Component Examples</title>
+    <link rel="stylesheet" type="text/css" href="styles.css">
+    <script src="wx-toast.js" type="module"></script>
+  </head>
+  <body>
+    <main class="margin-top-6">
+      <section class="grid-container" id="section-1">
+        <h1>Basic Example</h1>
+        <p>Example of basic usage of the toast component.</p>
+        <p>
+          Note that by default, the toast component will take up the full width.
+        </p>
+        <div>
+          <wx-toast>
+            <h2 slot="heading">Alert heading</h2>
+            <p slot="body">
+              This is the alert body.
+            </p>
+            <button slot="close-button">
+              <img src="images/uswds/usa-icons/close.svg"/>
+            </button>
+          </wx-toast>
+        </div>
+      </section>
+      <section class="grid-container" id="section-2">
+        <h1>Grid based examples</h1>
+        <div class="grid-row">
+          <wx-toast class="grid-col-6">
+            <h2 slot="heading">grid-col-6</h2>
+            <p slot="body">This will take up half the grid (grid-6)</p>
+            <button slot="close-button">
+              <img src="images/uswds/usa-icons/close.svg"/>
+            </button>
+          </wx-toast>
+        </div>
+
+        <div class="grid-row margin-top-2">
+          <wx-toast class="grid-col-8">
+            <h2 slot="heading">grid-col-8</h2>
+            <p slot="body">This will take up 3/4 the grid (grid-8)</p>
+            <button slot="close-button">
+              <img src="images/uswds/usa-icons/close.svg"/>
+            </button>
+          </wx-toast>
+        </div>
+
+        <div class="grid-row margin-top-2">
+          <wx-toast class="grid-col-12">
+            <h2 slot="heading">grid-col-12</h2>
+            <p slot="body">This will take up the full grid (grid-12)</p>
+            <button slot="close-button">
+              <img src="images/uswds/usa-icons/close.svg"/>
+            </button>
+          </wx-toast>
+        </div>
+      </section>
+
+      <section class="grid-container" id="section-3">
+        <h1>Dynamic example</h1>
+        <p>Click the button below to display the toast component.</p>
+        <div class="grid-row">
+          <div id="dynamic-toast-container"></div>
+        </div>
+        <button id="dynamic-show-button">Show alert</button>
+        <script>
+         const toastContainer = document.getElementById("dynamic-toast-container");
+         const button = document.getElementById("dynamic-show-button");
+         const template = document.createElement("template");
+         template.innerHTML = `
+           <wx-toast class="margin-bottom-1">
+             <h2 slot="heading">Notice!</h2>
+             <p slot="body">This toast alert component was generated dynamically by clicking a button!</p>
+             <button slot="close-button">
+               <img src="images/uswds/usa-icons/close.svg"/>
+             </button>
+           </wx-toast>
+         `;
+         button.addEventListener("click", (e) => {
+           if(!toastContainer.querySelector("wx-toast")){
+             toastContainer.append(
+               template.content.cloneNode(true)
+             );
+           }
+         });
+        </script>
+      </section>
+    </main>
+  </body>
+</html>
