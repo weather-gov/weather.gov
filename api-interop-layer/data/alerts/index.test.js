@@ -7,7 +7,6 @@ import {
   getAlertsForPoint,
   postProcessAlerts,
 } from "./index.js";
-import alertKinds from "./kinds.js";
 import { AlertsCache } from "./cache.js";
 
 /**
@@ -180,7 +179,17 @@ describe("alert data module", () => {
         const createAlerts = (...types) =>
           types.map((type, i) => {
             const time = dayjs();
-
+            // roughly map priority and text according to the type.
+            let priority = type.includes("Watch")
+              ? 10
+              : type.includes("Warning")
+                ? 1
+                : 100;
+            let text = type.includes("Watch")
+              ? "watch"
+              : type.includes("Warning")
+                ? "warning"
+                : "other";
             return {
               geometry: {
                 type: "Feature",
@@ -206,7 +215,13 @@ describe("alert data module", () => {
               ends: time,
               finish: time,
               event: type,
-              metadata: alertKinds.get(type.toLowerCase()),
+              metadata: {
+                level: {
+                  priority,
+                  text,
+                },
+                kind: "fake alert",
+              },
             };
           });
 
