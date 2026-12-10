@@ -104,7 +104,10 @@ describe("weatherstory module", () => {
       response.body.text.resolves(JSON.stringify({}));
       const actual = await getDataForWxStory("ABC");
 
-      expect(actual).to.deep.equal({ error: true });
+      expect(actual).to.deep.equal({
+        error: true,
+        message: "Invalid weather story structure",
+      });
     });
   });
 
@@ -112,7 +115,10 @@ describe("weatherstory module", () => {
     response.body.text.resolves(JSON.stringify({ nometa: {} }));
     const actual = await getDataForWxStory("ABC");
 
-    expect(actual).to.eql({ error: true });
+    expect(actual).to.eql({
+      error: true,
+      message: "Invalid weather story structure",
+    });
   });
 
   it("returns an error object if the weatherstory fetch is unsuccessful", async () => {

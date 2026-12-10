@@ -64,6 +64,13 @@ class BundleSource(ClusterableModel):
         db_table = "weathergov_bundle_sources"
         app_label = "backend"
 
+        constraints = [
+            models.UniqueConstraint(
+                fields=["url", "bundle"],
+                name="unique_url_and_bundle"
+            )
+        ]
+
     panels = [
         FieldPanel("url"),
         FieldPanel("data"),

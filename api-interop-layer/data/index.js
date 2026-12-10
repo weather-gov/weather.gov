@@ -86,7 +86,7 @@ const getDataForPoint = async (lat, lon, bundle = null) => {
     } = await Promise.all([
       // Zone-resolved grids have no gridpoint, so forecast from PFM and skip WPC
       grid.zone
-        ? getPfmForecast({ grid, place })
+        ? getPfmForecast({ grid, place }, bundle)
         : getForecast({ grid, place }, bundle),
       getObservations({ grid, point }, dbConnection, bundle),
       getWeatherStory(grid.wfo, bundle),

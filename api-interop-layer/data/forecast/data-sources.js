@@ -13,7 +13,7 @@ export const DEFAULT_CACHE_TTL = 3600;
 const forecastLogger = logger.child({ subsystem: "point-forecast" });
 
 const fetchHourlyPromise = async (url, hours, bundle = null) => {
-  if (bundle) {
+  if (bundle && bundle.shouldPlayback) {
     const bundleData = await bundle.getReference(url);
     return hourly(bundleData, hours);
   }
@@ -42,6 +42,12 @@ const fetchHourlyPromise = async (url, hours, bundle = null) => {
       dataToProcess = data;
     }
 
+    // If there is a bundle, and it's set to record, then
+    // we record the data
+    if (bundle && bundle.shouldRecord) {
+      await bundle.recordBundleSource(url, "api", dataToProcess);
+    }
+
     // Process the cached or fetched hourly data
     // into the hours Map
     // We return the result of the hourly() call anyway,
@@ -66,28 +72,36 @@ const fetchHourlyPromise = async (url, hours, bundle = null) => {
 };
 
 const fetchGridpointPromise = async (url, place, hours, bundle = null) => {
-  if (bundle) {
+  if (bundle && bundle.shouldPlayback) {
     const bundleData = await bundle.getReference(url);
     return gridpoint(bundleData, hours, place);
   }
   const foundInCache = await getFromRedis(url);
-  if (foundInCache) {
-    return gridpoint(foundInCache, hours, place);
-  }
 
   try {
-    const [data, headers] = await requestJSONWithHeaders(connectionPool, url);
+    let dataToProcess = foundInCache;
+    if (!dataToProcess) {
+      // return gridpoint(foundInCache, hours, place);
+      const [data, headers] = await requestJSONWithHeaders(connectionPool, url);
 
-    // Let's immediately cache the raw data.
-    // We cannot cache processed gridpoint data for two
-    // important reasons:
-    // (1) It modifies and uses the shared Map for hours
-    // (2) It modifies the quantitative percipitation data
-    // in the raw data object.
-    const ttl = parseTTLFromHeaders(headers, DEFAULT_CACHE_TTL);
-    await saveToRedis(url, data, ttl);
+      // Let's immediately cache the raw data.
+      // We cannot cache processed gridpoint data for two
+      // important reasons:
+      // (1) It modifies and uses the shared Map for hours
+      // (2) It modifies the quantitative percipitation data
+      // in the raw data object.
+      const ttl = parseTTLFromHeaders(headers, DEFAULT_CACHE_TTL);
+      await saveToRedis(url, data, ttl);
 
-    return gridpoint(data, hours, place);
+      dataToProcess = data;
+    }
+
+    // If the bundle is set to record, then record the source
+    if (bundle && bundle.shouldRecord) {
+      await bundle.recordBundleSource(url, "api", dataToProcess);
+    }
+
+    return gridpoint(dataToProcess, hours, place);
   } catch (e) {
     forecastLogger.error({ err: e, url }, `Error fetching gridpoint data`);
     e.error = true;
@@ -104,28 +118,48 @@ const fetchGridpointPromise = async (url, place, hours, bundle = null) => {
 };
 
 const fetchDailyPromise = async (url, place, bundle = null) => {
-  if (bundle) {
+  if (bundle && bundle.shouldPlayback) {
     const bundleData = await bundle.getReference(url);
     return daily(bundleData, place);
   }
 
   const foundInCache = await getFromRedis(url);
-  if (foundInCache) {
-    return foundInCache;
-  }
+
+  // We need to re-fetch the data in cases where _either_:
+  // 1. The cache misses
+  // 2. A bundle that is asking to record has been passed in
+  const shouldFetchData = !foundInCache || (bundle && bundle.shouldRecord);
 
   try {
-    const [data, headers] = await requestJSONWithHeaders(connectionPool, url);
+    if (shouldFetchData) {
+      const [dataToProcess, headers] = await requestJSONWithHeaders(
+        connectionPool,
+        url,
+      );
 
-    const dailyData = daily(data, place);
+      // Unlike hourly and gridpoint, we end up caching the
+      // _processed_ version of the retrieved data
+      let dataToReturn = daily(dataToProcess, place);
 
-    // If processing the data did not return an error,
-    // let's cache the result
-    if (!dailyData.error) {
-      const ttl = parseTTLFromHeaders(headers, DEFAULT_CACHE_TTL);
-      await saveToRedis(url, dailyData, ttl);
+      // If processing the data did not return an error,
+      // we cache the result
+      if (!dataToReturn.error) {
+        const ttl = parseTTLFromHeaders(headers, DEFAULT_CACHE_TTL);
+        await saveToRedis(url, dataToReturn, ttl);
+      }
+
+      // If the bundle asked for recording, let's record as
+      // a source.
+      // Note that we record the raw data response (unprocessed)
+      // for the bundle.
+      if (bundle && bundle.shouldRecord) {
+        await bundle.recordBundleSource(url, "api", dataToProcess);
+      }
+
+      return dataToReturn;
     }
-    return dailyData;
+
+    return foundInCache;
   } catch (e) {
     forecastLogger.error({ err: e, url }, `Error fetching daily forecast data`);
     e.error = true;
