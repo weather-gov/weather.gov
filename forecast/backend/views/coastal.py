@@ -4,6 +4,7 @@ import logging
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import cache_control
 
+from backend import interop
 from spatial.models import WeatherZone
 
 logger = logging.getLogger(__name__)
@@ -26,6 +27,7 @@ def coastal_alerts(request, zone_id):
         id__endswith=zone_id.upper(),
         type__exact="marine:coastal",
     )
+
     return render(
         request,
         "weather/coastal/alerts.html",
@@ -45,17 +47,46 @@ def coastal_alerts(request, zone_id):
 def coastal_forecast(request, zone_id):
     """Render the coastal zone forecast page."""
     zone = get_object_or_404(
-        WeatherZone.objects.defer("shape"), id__endswith=zone_id.upper(), type__exact="marine:coastal"
+        WeatherZone.objects.only("id", "name", "shape"),
+        id__endswith=zone_id.upper(),
+        # TODO: This will need to be removed for custom messaging to work, though
+        type__exact="marine:coastal",
     )
+
+    zone_info = interop.get_zone_info(zone_id)
+
+    # If the zone type is not coastal, skip the rest and render a not supported response.
+    # TODO: We might even check this at the zone Object level before we even get here
+    # TODO: content working on custom messaging
+    # if zone_properties.get("type", None) != "coastal":
+    #         raise Http404(
+    #             {
+    #                 "error": True,
+    #                 "status": 404,
+    #                 "reason": "not-supported",
+    #                 "zone_id": {
+    #                     "zone_id": zone_id
+    #                 },
+    #             }
+    #         )
+
+    forecast = interop.get_coastal_forecast(zone_id)
+    forecast_error = bool(forecast.get("error"))
+    periods = forecast.get("periods") or []
 
     return render(
         request,
         "weather/coastal/forecast.html",
         {
+            "alerts": [],
+            "alerts_error": False,
             "zone_id": zone_id,
             "zone": zone,
             "synopsis": None,
-            "periods": [],
+            "periods": periods,
+            "forecast_error": forecast_error,
+            "wfo": zone_info.get("cwa", []),
+            "zone_metadata_error": bool(zone_info.get("error")),
             "title_trans_args": {"zone": zone_id},
         },
     )

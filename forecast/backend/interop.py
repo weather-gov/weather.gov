@@ -386,6 +386,14 @@ def get_point_forecast(lat, lon):
 
     return _process_interop_point_forecast(data)
 
+def get_zone_info(zone_id):
+    """Fetch zone information for a weather zone."""
+    return _fetch(f"/zone/{zone_id.upper()}")
+
+def get_coastal_forecast(zone_id):
+    """Fetch forecast periods and metadata for a coastal zone."""
+    return _fetch(f"/coastal/{zone_id.upper()}/forecast")
+
 
 def get_county_data(countyfips):
     """Get county data. Consolidated risk overview and alerts per county.

@@ -59,6 +59,7 @@ PRECIP_BRACKET_SLOTS = [
 non_critical_component_error_msg = {
     "alerts": "error.non-critical.alerts.01",
     "observations": "error.non-critical.observations.01",
+    "forecast": "error.non-critical.forecast.01",
     "radar": "error.non-critical.radar.01",
     "risks": "error.non-critical.risks.01",
     "map": "error.non-critical.map.01",
@@ -406,7 +407,6 @@ def render_non_critical_error_component(
     else:
         msg_str = _(non_critical_component_error_msg[component_name])
     return {"message": msg_str}
-
 
 @register.inclusion_tag("errors/partials/500-error-sub-page-component.html")
 def render_critical_component_error(
