@@ -1566,6 +1566,9 @@ msgstr "There was an error loading alerts. Please wait a moment and try refreshi
 msgid "error.non-critical.observations.01"
 msgstr "There was an error loading current conditions. Please wait a moment and try refreshing the page."
 
+msgid "error.non-critical.forecast.01"
+msgstr "There was an error loading the forecast. Please wait a moment and try refreshing the page."
+
 msgid "error.non-critical.radar.01"
 msgstr "There was an error loading the radar. Please wait a moment and try refreshing the page."
 

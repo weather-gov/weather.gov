@@ -5,7 +5,7 @@
 -- Url: https://beta.weather.gov/forecast/marine/coastal/ANZ500/forecast/
 {% endcomment %}
 {% block head_js %}
-  {{ block.super }} 
+  {{ block.super }}
   {{ zone_shape|json_script:"coastal-zone-shape" }}
 {% endblock %}
 {% block page_end_js %}
@@ -35,21 +35,26 @@
           <div class="grid-col-12">
             <h2 class="text-normal text-primary-darker margin-bottom-2 padding-left-2 desktop:padding-left-0">{{"coastal.heading.forecast.01"|t}}</h2>
             {% if synopsis %}
-            <div id="synopsis" class="bg-accent-cool-lightest">
-              <div class="margin-bottom-2 padding-y-2 padding-left-2 desktop:padding-left-0">
-                {% if synopsis.content %}
-                <h3 class="text-normal text-primary-darker margin-bottom-1 margin-top-0">{{"coastal.heading.synopsis.01"|t}}</h3>
-                <div class="text-primary-darker font-body-xs margin-top-0 margin-bottom-2">{{"coastal.forecast.synopsis-caption.01"|t}}</div>
-                <div class="line-height-sans-4 grid-col-12 tablet-lg:grid-col-9 desktop:grid-col-10 text-primary-darker margin-bottom-1">{{ synopsis.content }}</div>
-                {% else %}
-                <h3 class="text-normal text-primary-darker margin-bottom-2 margin-top-0">{{"coastal.heading.synopsis-empty.01"|t}}</h3>
-                <div class="text-primary-darker font-body-sm margin-bottom-1">{{"coastal.forecast.synopsis-empty.01"|t}}</div>
-                {% endif %}
+              <div id="synopsis" class="bg-accent-cool-lightest">
+                <div class="margin-bottom-2 padding-y-2 padding-left-2 desktop:padding-left-0">
+                  {% if synopsis.content %}
+                    <h3 class="text-normal text-primary-darker margin-bottom-1 margin-top-0">{{"coastal.heading.synopsis.01"|t}}</h3>
+                    <div class="text-primary-darker font-body-xs margin-top-0 margin-bottom-2">{{"coastal.forecast.synopsis-caption.01"|t}}</div>
+                    <div class="line-height-sans-4 grid-col-12 tablet-lg:grid-col-9 desktop:grid-col-10 text-primary-darker margin-bottom-1">{{ synopsis.content }}</div>
+                  {% else %}
+                    <h3 class="text-normal text-primary-darker margin-bottom-2 margin-top-0">{{"coastal.heading.synopsis-empty.01"|t}}</h3>
+                    <div class="text-primary-darker font-body-sm margin-bottom-1">{{"coastal.forecast.synopsis-empty.01"|t}}</div>
+                  {% endif %}
+                </div>
               </div>
-            </div>
             {% endif %}
-            {% if periods|length > 0 %}
-              <div id="coastal-forecast-periods" class="tablet:padding-x-2 tablet-lg:padding-x-0">
+            {% if forecast_error %}
+            <div class="padding-x-0 tablet:padding-x-2 tablet-lg:padding-x-0">
+              {% render_non_critical_error_component component_name="forecast" %}
+            </div>
+            {% elif periods|length > 0 %}
+              <div id="coastal-forecast-periods"
+                   class="tablet:padding-x-2 tablet-lg:padding-x-0">
                 <div id="coastal-jump-links" class="position-sticky bg-base-lightest">
                   <p class="text-gray-50 font-mono-xs margin-y-0 padding-top-1 margin-left-2">{{"coastal.forecast.jump-links.01"|t|upper}}</p>
                   <div id="coastal-jump-links-scroll-area"
