@@ -20,7 +20,7 @@ class Bundle(ClusterableModel):
     panels = [
         FieldPanel("name"),
         FieldPanel("description"),
-        InlinePanel("bundle", label="Sources"),
+        InlinePanel("source", label="Sources"),
     ]
 
     def __str__(self):
@@ -58,7 +58,7 @@ class BundleSource(ClusterableModel):
     data = models.JSONField()
 
     # Relation to a parent bundle
-    bundle = ParentalKey(Bundle, related_name="bundle", on_delete=models.CASCADE)
+    bundle = ParentalKey(Bundle, related_name="source", on_delete=models.CASCADE)
 
     class Meta: # noqa: D106
         db_table = "weathergov_bundle_sources"
