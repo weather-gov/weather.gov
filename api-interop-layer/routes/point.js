@@ -28,6 +28,10 @@ export const schema = {
         type: "string",
         pattern: "^[0-9A-Za-z]+$",
       },
+      recording: {
+        type: "boolean",
+        default: false,
+      },
     },
   },
 };
@@ -38,6 +42,7 @@ export const handler = async (request) => {
   let bundle = null;
   if (request.query && request.query.bundle) {
     bundle = new Bundle(request.query.bundle);
+    bundle.shouldRecord = request.query.recording || false;
   }
 
   try {
@@ -49,6 +54,7 @@ export const handler = async (request) => {
         endpoints: bundle.retrievedEndpoints,
         notFound: bundle.emptyEndpoints,
         allReferences: await bundle.getAllReferenceKeys(),
+        recorded: bundle.recordedEndpoints,
       };
     }
 

@@ -157,17 +157,19 @@ describe("Observation fetch caching tests", () => {
       expect(
         saveToRedis.calledWith(
           `/gridpoints/TST/2,3/stations?limit=3`,
-          sinon.match.array,
+          sinon.match.object,
           DEFAULT_STATIONS_CACHE_TTL,
         ),
       ).to.equal(true);
     });
 
     it("returns a cached value for the stations list, if one is present", async () => {
-      const cachedValue = [
-        { properties: { stationIdentifier: "cachedStation1" } },
-        { properties: { stationIdentifier: "cachedStation2" } },
-      ];
+      const cachedValue = {
+        features: [
+          { properties: { stationIdentifier: "cachedStation1" } },
+          { properties: { stationIdentifier: "cachedStation2" } },
+        ],
+      };
 
       // Set up at least one of these to return good data
       connectionPool.request

@@ -56,6 +56,10 @@ describe("route: point", () => {
               type: "string",
               pattern: "^[0-9A-Za-z]+$",
             },
+            recording: {
+              type: "boolean",
+              default: false,
+            },
           },
         },
       });

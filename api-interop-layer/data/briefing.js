@@ -17,7 +17,7 @@ const unwrapBriefing = (briefingResult) => {
 export const getBriefing = async (wfo, bundle = null) => {
   const url = `/offices/${wfo}/briefing`;
 
-  if (bundle) {
+  if (bundle && bundle.shouldPlayback) {
     const bundleData = await bundle.getReference(url);
     return unwrapBriefing(bundleData);
   }
@@ -25,37 +25,51 @@ export const getBriefing = async (wfo, bundle = null) => {
   try {
     // Attempt to pull from the cache
     const foundInCache = await getFromRedis(url);
-    if (foundInCache) {
-      return foundInCache;
+
+    const shouldFetchData = !foundInCache || (bundle && bundle.shouldRecord);
+
+    if (shouldFetchData) {
+      const [result, headers] = await requestJSONWithHeaders(
+        connectionPool,
+        url,
+      );
+
+      // Example return object:
+      // {
+      //   "@context": {
+      //       "@version": "1.1"
+      //   },
+      //   "briefing": {
+      //       "id": "7ccab810-706b-401c-8757-71f656e56270",
+      //       "startTime": "2026-01-01T12:00:00+00:00",
+      //       "endTime": "2027-01-01T12:00:00+00:00",
+      //       "updateTime": "2026-01-10T12:00:00+00:00",
+      //       "title": "A short tab title",
+      //       "description": "A longer description of the briefing packet contents.",
+      //       "priority": false,
+      //       "officeId": "MPX",
+      //       "download": "http://localhost:8000/offices/MPX/briefing/download/7ccab810-706b-401c-8757-71f656e56270"
+      //   }
+      // }
+
+      // Because we use 'throw', we know if we reach this line, the request succeeded.
+      const briefing = unwrapBriefing(result);
+
+      const ttl = parseTTLFromHeaders(headers, DEFAULT_BRIEFING_CACHE_TTL);
+      await saveToRedis(url, briefing, ttl);
+
+      // If there is a bundle set to record, record the bundle
+      // source.
+      // Note that we record the _unwrapped_ version
+      // of the data.
+      if (bundle && bundle.shouldRecord) {
+        await bundle.recordBundleSource(url, "api", result);
+      }
+
+      return briefing;
     }
 
-    const [result, headers] = await requestJSONWithHeaders(connectionPool, url);
-
-    // Example return object:
-    // {
-    //   "@context": {
-    //       "@version": "1.1"
-    //   },
-    //   "briefing": {
-    //       "id": "7ccab810-706b-401c-8757-71f656e56270",
-    //       "startTime": "2026-01-01T12:00:00+00:00",
-    //       "endTime": "2027-01-01T12:00:00+00:00",
-    //       "updateTime": "2026-01-10T12:00:00+00:00",
-    //       "title": "A short tab title",
-    //       "description": "A longer description of the briefing packet contents.",
-    //       "priority": false,
-    //       "officeId": "MPX",
-    //       "download": "http://localhost:8000/offices/MPX/briefing/download/7ccab810-706b-401c-8757-71f656e56270"
-    //   }
-    // }
-
-    // Because we use 'throw', we know if we reach this line, the request succeeded.
-    const briefing = unwrapBriefing(result);
-
-    const ttl = parseTTLFromHeaders(headers, DEFAULT_BRIEFING_CACHE_TTL);
-    await saveToRedis(url, briefing, ttl);
-
-    return briefing;
+    return foundInCache;
   } catch (e) {
     // Handle the specific 404 case as a non-error state
     if (e.cause?.statusCode === 404 || e.statusCode === 404) {

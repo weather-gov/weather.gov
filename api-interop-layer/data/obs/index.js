@@ -24,31 +24,43 @@ export const DEFAULT_STATIONS_CACHE_TTL = 86400;
 // 2 min
 export const DEFAULT_OBSERVATIONS_CACHE_TTL = 120;
 
-const fetchStations = async (wfo, x, y) => {
+const fetchStations = async (wfo, x, y, bundle = null) => {
   const stationsUrl = `/gridpoints/${wfo}/${x},${y}/stations?limit=3`;
+
+  if (bundle && bundle.shouldPlayback) {
+    const data = await bundle.getReference(stationsUrl);
+    return data.features;
+  }
 
   // Attempt to fetch any existing data from the cache
   const foundInCache = await getFromRedis(stationsUrl);
-  if (foundInCache) {
-    return foundInCache;
-  }
+  const shouldFetchData = !foundInCache || (bundle && bundle.shouldRecord);
 
   // Otherwise, we fetch from the API
   try {
-    const [data, headers] = await requestJSONWithHeaders(
-      connectionPool,
-      stationsUrl,
-    );
+    if (shouldFetchData) {
+      const [data, headers] = await requestJSONWithHeaders(
+        connectionPool,
+        stationsUrl,
+      );
 
-    if (!Array.isArray(data.features) || data.features.length === 0) {
-      return { error: true, reason: "no stations found" };
+      if (!Array.isArray(data.features) || data.features.length === 0) {
+        return { error: true, reason: "no stations found" };
+      }
+
+      // Attempt to cache the resulting data
+      await saveToRedis(stationsUrl, data, DEFAULT_STATIONS_CACHE_TTL);
+
+      // If there is a bundle that is set to record, then
+      // record the bundle source
+      // Note that we record the full result data and not the
+      // sliced version
+      if (bundle && bundle.shouldRecord) {
+        await bundle.recordBundleSource(stationsUrl, "api", data);
+      }
+      return data.features;
     }
-
-    const result = data.features.slice(0, 3);
-
-    // Attempt to cache the resulting data
-    await saveToRedis(stationsUrl, result, DEFAULT_STATIONS_CACHE_TTL);
-    return result;
+    return foundInCache.features;
   } catch (e) {
     observationsLogger.error(
       { err: e, wfo, x, y },
@@ -81,10 +93,16 @@ const fetchObservation = async (station, bundle = null, options = {}) => {
 
   try {
     let data, headers;
-    if (bundle) {
+    if (bundle && bundle.shouldPlayback) {
       data = await bundle.getReference(url);
     } else {
       [data, headers] = await requestJSONWithHeaders(connectionPool, url);
+    }
+
+    // Record a bundle source, if there is a bundle set
+    // for recording
+    if (bundle && bundle.shouldRecord) {
+      await bundle.recordBundleSource(url, "api", data);
     }
 
     if (!Array.isArray(data.features) || data.features.length === 0) {
@@ -139,7 +157,7 @@ export default async (
 
   const stations = isPacific
     ? await fetchNearestStations({ latitude, longitude }, db)
-    : await fetchStations(wfo, x, y);
+    : await fetchStations(wfo, x, y, bundle);
 
   if (stations.error) {
     if (stations.reason !== "api error") {

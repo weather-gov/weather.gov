@@ -1,7 +1,7 @@
-import { normalize } from "path";
 import getDBClient from "../db.js";
 import RelativeDate from "./RelativeDate.js";
 import SerializableMap from "./SerializableMap.js";
+import { replaceTimestamps } from "./timestamp-utils.js";
 
 const setRelativeDates = (obj) => {
   if (!obj.entries) {
@@ -67,6 +67,32 @@ on bundle.id=source.bundle_id
 WHERE bundle.name = $1;
 `;
 
+const GET_BUNDLE_ID_SQL = `
+SELECT id FROM weathergov_bundles
+WHERE name = $1;
+`;
+
+const CREATE_BUNDLE_SQL = `
+INSERT INTO weathergov_bundles
+(name, description)
+VALUES ($1, $2)
+ON CONFLICT DO NOTHING;
+`;
+
+// This query will overwrite on "conflict" for the uniqueness
+// constraint. The constraint is a combo of the url and bundle_id.
+// We assume that repeat recording requests for the same bundle and
+// endpoint are updates, which this implements
+const INSERT_BUNDLE_SOURCE_SQL = `
+INSERT INTO
+weathergov_bundle_sources
+(url, type, data, bundle_id)
+VALUES($1, $2, $3, $4)
+ON CONFLICT ON CONSTRAINT unique_url_and_bundle
+DO UPDATE SET
+(url, type, data) = (EXCLUDED.url, EXCLUDED.type, EXCLUDED.data);
+`;
+
 const processTimestamps = (data) => {
   const map = SerializableMap.fromObj(data);
   const interimData = setRelativeDates(map);
@@ -78,6 +104,8 @@ export class Bundle {
     this.name = name;
     this.retrievedEndpoints = [];
     this.emptyEndpoints = [];
+    this.recordedEndpoints = [];
+    this.shouldRecord = false;
   }
 
   async getReference(url) {
@@ -107,5 +135,63 @@ export class Bundle {
     const conn = await getDBClient();
     const result = await conn.query(GET_ALL_REFERENCE_KEYS_SQL, [this.name]);
     return result.rows;
+  }
+
+  async createBundle(name, description = "this is a description placeholder") {
+    const conn = await getDBClient();
+    const result = await conn.query(CREATE_BUNDLE_SQL, [name, description]);
+    return result;
+  }
+
+  async getBundleId() {
+    const conn = await getDBClient();
+    const result = await conn.query(GET_BUNDLE_ID_SQL, [this.name]);
+    if (!result.rows.length) {
+      return null;
+    }
+    return result.rows[0].id;
+  }
+
+  async recordBundleSource(url, type, data) {
+    // First, we need to get the ID of the overall bundle
+    let bundleId = await this.getBundleId();
+    if (bundleId === null) {
+      await this.createBundle(this.name);
+      bundleId = await this.getBundleId();
+    }
+
+    // If the bundleId is still null, bail
+    if (bundleId === null) {
+      throw new Error(
+        `Could not record bundle: bundle [${this.name}] does not exist and could not be created`,
+      );
+    }
+
+    // Create a copy of the incoming data, then
+    // replace all absolute timestamps with the relative
+    // timestamp format
+    let modifiedData = JSON.parse(JSON.stringify(data));
+    modifiedData = replaceTimestamps(modifiedData);
+
+    // Get a normalized url
+    const normalizedUrl = normalizeBundleURL(url);
+
+    // Otherwise, record the source entry into the weathergov_bundle_sources
+    // and link it to the bundle_id
+    const conn = await getDBClient();
+    const result = await conn.query(INSERT_BUNDLE_SOURCE_SQL, [
+      normalizedUrl,
+      type,
+      modifiedData,
+      bundleId,
+    ]);
+
+    // Add the url to the recorded endpoints list
+    this.recordedEndpoints.push(url);
+    return result;
+  }
+
+  get shouldPlayback() {
+    return !this.shouldRecord;
   }
 }

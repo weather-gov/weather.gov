@@ -98,4 +98,122 @@ describe("Bundle class tests", () => {
       expect(bundle.emptyEndpoints).to.eql(["will/be/empty"]);
     });
   });
+
+  describe("#getBundleId", () => {
+    it("responds with null if there is no matching id", async () => {
+      mockDBClient.query.resolves({ rows: [] });
+      const bundle = new Bundle("test");
+
+      const result = await bundle.getBundleId();
+
+      expect(result).to.be.null;
+    });
+
+    it("responds with the id from the first query result row, if there are rows", async () => {
+      mockDBClient.query.resolves({
+        rows: [{ id: "the-id" }],
+      });
+      const bundle = new Bundle("test");
+
+      const result = await bundle.getBundleId();
+
+      expect(result).to.equal("the-id");
+    });
+  });
+
+  describe("#recordBundleSource", () => {
+    it("if the retrieved bundleId is null, attempts to create the bundle", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getBundleId");
+      bundle.getBundleId.onFirstCall().resolves(null);
+      bundle.getBundleId.onSecondCall().resolves(1);
+      sandbox.spy(bundle, "createBundle");
+
+      await bundle.recordBundleSource("/test/url", "test-type", {
+        data: "data",
+      });
+
+      expect(bundle.createBundle.callCount).to.equal(1);
+    });
+
+    it("if the retrieved bundle id is null, and the create operation fails, it throws an error", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getBundleId");
+      bundle.getBundleId.onFirstCall().resolves(null);
+      bundle.getBundleId.onSecondCall().resolves(null);
+
+      try {
+        await bundle.recordBundleSource("/test/url", "test-type", {
+          data: "data",
+        });
+        expect.fail("Expected an error to be thrown, but wasn't");
+      } catch (e) {
+        expect(e).to.be.an("error");
+        expect(e.message).to.include("Could not record bundle");
+        expect(e.message).to.include("test");
+      }
+    });
+
+    it("replaces the timestamps in the data before saving", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getBundleId");
+      bundle.getBundleId.resolves(1);
+      const exampleData = {
+        timestamp: "2026-12-08T10:44:00-05:00",
+      };
+      mockDBClient.query.resolves(exampleData);
+
+      await bundle.recordBundleSource("/test/url", "test-type", exampleData);
+
+      const firstCallArgs = mockDBClient.query.firstCall.args;
+      const dataWithModifiedTimestamp = firstCallArgs[1][2];
+
+      // The timestamp should have been modified to the relative format
+      expect(dataWithModifiedTimestamp.timestamp).to.include("date:now");
+      expect(dataWithModifiedTimestamp.timestamp).to.not.include(
+        exampleData.timestamp,
+      );
+    });
+
+    it("Normalizes the url before recording the bundle", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getBundleId");
+      bundle.getBundleId.resolves(1);
+      mockDBClient.query.resolves({});
+
+      await bundle.recordBundleSource("/test/url", "test-url", {});
+
+      const firstCallArgs = mockDBClient.query.firstCall.args;
+      const passedUrl = firstCallArgs[1][0];
+
+      expect(passedUrl).to.equal("test/url");
+    });
+
+    it("Adds recorded endpoint urls to the bundle object's list of recorded endpoints", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getBundleId");
+      bundle.getBundleId.resolves(1);
+      mockDBClient.query.resolves(true);
+
+      await bundle.recordBundleSource("/test/url", "test-type", {});
+
+      expect(bundle.recordedEndpoints).to.include("/test/url");
+    });
+  });
+
+  describe("#shouldPlayback", () => {
+    it("is set to true if recording is set to false", () => {
+      const bundle = new Bundle("test");
+      bundle.shouldRecord = false;
+
+      expect(bundle.shouldPlayback).to.be.true;
+    });
+
+    it("is set to false if recording is set to true", () => {
+      const bundle = new Bundle("test");
+      bundle.shouldRecord = true;
+
+      expect(bundle.shouldPlayback).to.be.false;
+    });
+  });
 });
