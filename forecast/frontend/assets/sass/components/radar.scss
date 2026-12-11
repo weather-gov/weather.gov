@@ -116,6 +116,12 @@
   border-radius: 100%;
 }
 
+.wx-location-pin__icon {
+  fill: color("accent-warm-light");
+  stroke: color("accent-warm-darkest");
+  stroke-width: 1;
+}
+
 // CMI's own legend strip.
 // Let's hide it for now
 .control-bar > .legend {

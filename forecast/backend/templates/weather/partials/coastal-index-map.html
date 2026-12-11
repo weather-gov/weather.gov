@@ -9,6 +9,81 @@
     <wx-coastal-map class="display-block position-relative wx-coastal-index-map-container wx-isolation-isolate" data-wx-map aria-label="{{ 'coastal.index.map-label.01'|t }}">
     {% include "weather/partials/map-loader.html" %}
     <div id="wx_coastal_index_map" class="height-full width-full"></div>
+    <div class="wx-coastal-index-map-search">
+      <form id="coastal-map-search"
+            class="display-flex"
+            data-location-search-map="true">
+        <label class="usa-sr-only" for="ccs__input">{{ 'coastal.index.map-search-label.01'|t }}</label>
+        <wx-combobox id="ccs" tabindex="0" class="wx-combobox flex-1 bg-white">
+        <input id="ccs__input"
+               type="text"
+               autocomplete="off"
+               placeholder="{{ 'coastal.index.map-search-label.01'|t }}"
+               slot="input" />
+        <button type="button"
+                class="empty"
+                aria-label="{{ 'location-search.aria.clear-input-box.01'|t }}"
+                slot="clear-button">&nbsp;</button>
+        <button type="button"
+                aria-label="{{ 'location-search.aria.toggle-dropdown.01'|t }}"
+                slot="toggle-button">&nbsp;</button>
+        <wx-location-listbox id="ccs__listbox" role="listbox" slot="popup">
+        <button id="ccs__use_location_option"
+                type="button"
+                role="option"
+                tabindex="-1"
+                class="weathergov-use-browser-location wx-coastal-index-map-search__use-location width-full bg-white text-left">
+          <svg class="usa-icon height-2 width-2 margin-right-05 text-top"
+               aria-hidden="true">
+            <use xlink:href="{% static 'images/uswds/sprite.svg' %}#my_location"></use>
+          </svg>
+          {{ 'location-search.labels.use-location.01'|t }}
+        </button>
+        <div id="ccs__listbox__cz"
+             role="heading"
+             aria-level="3"
+             class="coastal-zones hidden font-mono-sm text-base padding-1">
+          {{ 'coastal.index.map-search-zones.01'|t }}
+        </div>
+        <ul role="group" class="coastal-zones hidden">
+        </ul>
+        <div id="ccs__listbox__sl"
+             role="heading"
+             aria-level="3"
+             class="saved-searches font-mono-sm text-base padding-1">
+          {{ 'location-search.group.saved-searches.01'|t }}
+        </div>
+        <ul role="group" class="saved-searches">
+        </ul>
+        <div id="ccs__listbox__dr"
+             role="heading"
+             aria-level="3"
+             class="data-results font-mono-sm text-base padding-1">
+          {{ 'location-search.group.search-results.01'|t }}
+        </div>
+        <ul role="group" class="data-results">
+        </ul>
+        </wx-location-listbox>
+        </wx-combobox>
+        <button type="submit"
+                class="usa-button width-auto margin-0 padding-y-0 padding-x-1 radius-left-0"
+                aria-label="{{ 'coastal.index.map-search-submit.01'|t }}">
+          <svg class="usa-icon height-3 width-3" aria-hidden="true">
+            <use xlink:href="{% static 'images/uswds/sprite.svg' %}#search"></use>
+          </svg>
+        </button>
+      </form>
+    </div>
+    <div class="wx-coastal-index-map-locate display-flex" data-location-search-map="true">
+      <button id="ccs__use_location_control"
+              type="button"
+              class="weathergov-use-browser-location wx-map-control padding-0"
+              aria-label="{{ 'coastal.index.map-use-location.01'|t }}">
+        <svg class="usa-icon margin-x-auto" aria-hidden="true">
+          <use xlink:href="{% static 'images/uswds/sprite.svg' %}#my_location"></use>
+        </svg>
+      </button>
+    </div>
     <div class="wx-coastal-index-map-card display-none bg-white radius-md padding-2" aria-live="polite">
       <div class="display-flex flex-align-start flex-justify">
         <p class="wx-coastal-index-map-card__name margin-0 margin-right-1 text-bold line-height-sans-3"></p>

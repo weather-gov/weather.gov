@@ -1479,6 +1479,21 @@ msgstr "See Coastal Zone Forecast"
 msgid "coastal.index.map-card-close.01"
 msgstr "Close"
 
+msgid "coastal.index.map-search-submit.01"
+msgstr "Search for a location on the coastal zone map"
+
+msgid "coastal.index.map-use-location.01"
+msgstr "Use my location on the coastal zone map"
+
+msgid "coastal.index.map-search-label.01"
+msgstr "Enter location"
+
+msgid "coastal.index.map-search-zones.01"
+msgstr "Coastal zones"
+
+msgid "coastal.index.map-your-location.01"
+msgstr "Your location"
+
 msgid "coastal.heading.index-list-coming.01"
 msgstr "List view is not yet available."
 

@@ -63,7 +63,11 @@ const makeListItemFromResultItem = (setSize, describedby, suggestion, idx) => {
  * @param {HTMLElement|undefined} ariaDescEl the element which describes the list (optional)
  * @param {Array<Suggestion|SavedLocation>} suggestions
  */
-const makeListFromResult = (resultListElement, ariaDescEl, suggestions) => {
+export const makeListFromResult = (
+  resultListElement,
+  ariaDescEl,
+  suggestions,
+) => {
   resultListElement.innerHTML = "";
   const setSize = suggestions.length;
   const describedby = ariaDescEl.id;
@@ -264,7 +268,11 @@ export default class LocationListbox extends Listbox {
       const headerElement = this.querySelector('[role="heading"].data-results');
       if (resultListElement) {
         resultListElement.remove();
-        makeListFromResult(resultListElement, headerElement, data.suggestions);
+        makeListFromResult(
+          resultListElement,
+          headerElement,
+          data.suggestions ?? [],
+        );
         this.append(resultListElement);
       }
       this.updateSavedSearches(text);

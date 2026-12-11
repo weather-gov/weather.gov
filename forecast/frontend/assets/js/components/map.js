@@ -204,10 +204,11 @@ export const ALERT_STYLES = {
 };
 
 /** Drop a non-interactive location marker on the map */
-export const addLocationMarker = (map, latlng) => {
+export const addLocationMarker = (map, latlng, iconOptions = {}) => {
   const L = window.L;
   const locationIcon = L.divIcon({
     className: "wx-location-marker",
+    ...iconOptions,
   });
   const marker = L.marker(latlng, {
     icon: locationIcon,
@@ -218,4 +219,5 @@ export const addLocationMarker = (map, latlng) => {
   // Hide the location marker from screen readers and remove it from the tab
   // order. It's not interactive, so there's no reason it should be focusable.
   marker.getElement()?.setAttribute("aria-hidden", "true");
+  return marker;
 };
