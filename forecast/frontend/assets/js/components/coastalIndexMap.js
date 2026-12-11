@@ -1,6 +1,8 @@
+import { makeListFromResult } from "./combobox/location-listbox.js";
 import { decodeGeobuf, fetchGeobuf } from "./geobuf.js";
 import {
   addExpandControl,
+  addLocationMarker,
   addZoomControls,
   createBaseMap,
   fitToLayer,
@@ -17,6 +19,21 @@ const US_BOUNDS = [
   [18, -190],
   [72, -66],
 ];
+
+// Tip of the location_on glyph sits at y=22 of its 24 viewBox
+const PIN_ICON = {
+  className: "wx-location-pin",
+  html: `<svg class="wx-location-pin__icon display-block width-full height-full"><use xlink:href="/public/images/uswds/sprite.svg#location_on"></use></svg>`,
+  iconSize: [36, 36],
+  iconAnchor: [18, 33],
+};
+
+// Point and county URLs end in /{lat}/{lon}
+const URL_LAT_LON = /\/(-?[\d.]+)\/(-?[\d.]+)\/?$/;
+
+const ZONE_CODE = /^[A-Z]{2,3}\d{0,3}$/;
+const ZONE_URL = /\/coastal\/(\w+)\/overview\/$/;
+const MAX_ZONE_RESULTS = 8;
 
 const meta = JSON.parse(
   document.getElementById("coastal-index-metadata").textContent,
@@ -46,6 +63,82 @@ const setupCoastalIndexMap = async () => {
     });
     // Leaflet drops a hash zoom that lands mid-animation
     map.fitBounds(US_BOUNDS, { animate: false });
+
+    // Leaflet adopts the template button so locationSearch.js keeps its handler
+    const locate = document.querySelector(".wx-coastal-index-map-locate");
+    if (locate.querySelector("button")) {
+      L.DomEvent.disableClickPropagation(locate);
+      const LocateControl = L.Control.extend({
+        options: { position: "topright" },
+        onAdd: () => locate,
+      });
+      new LocateControl().addTo(map);
+    }
+
+    const searchForm = document.getElementById("coastal-map-search");
+    const combobox = searchForm.querySelector("wx-combobox");
+    const listbox = searchForm.querySelector("wx-location-listbox");
+    const clearButton = combobox.querySelector('[slot="clear-button"]');
+
+    let pin = null;
+    const removePin = () => {
+      pin?.remove();
+      pin = null;
+    };
+    const showLocation = (lat, lon) => {
+      removePin();
+      // Zones east of 180 sit west of -180 on this map
+      const latlng = [lat, lon > 0 ? lon - 360 : lon];
+      pin = addLocationMarker(map, latlng, PIN_ICON);
+      map.setView(latlng, 7);
+    };
+
+    listbox.addEventListener("change", () => {
+      const option = listbox.selection;
+      if (!option) {
+        return;
+      }
+
+      // Keyboard Enter selects the "Use my location" option instead of clicking it
+      if (option.classList.contains("weathergov-use-browser-location")) {
+        listbox.selectItem(null, false);
+        combobox.input.value = "";
+        clearButton.classList.add("empty");
+        option.click();
+        return;
+      }
+
+      const { lat, lon } = option.dataset;
+      const [, urlLat, urlLon] = option.dataset.url?.match(URL_LAT_LON) ?? [];
+      if (lat && lon) {
+        showLocation(Number(lat), Number(lon));
+      } else if (urlLat && urlLon) {
+        showLocation(Number(urlLat), Number(urlLon));
+      }
+    });
+
+    // Clicking the magnifying glass blurs the input, which drops the pseudo-focus
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const option =
+        listbox.pseudoFocus ??
+        listbox.selection ??
+        listbox.querySelector('ul [role="option"]');
+      if (option) {
+        listbox.selectItem(option);
+      }
+    });
+
+    window.addEventListener("wx-map-location", (e) => {
+      combobox.hidePopup();
+      listbox.selectItem(null, false);
+      combobox.input.value = trans.map_your_location;
+      clearButton.classList.remove("empty");
+      showLocation(e.detail.lat, e.detail.lon);
+    });
+
+    // Combobox empties the input, the view stays put
+    clearButton.addEventListener("click", removePin);
 
     const zones = decodeGeobuf(await zonesRequest);
     shiftAleutiansFeatures(zones);
@@ -84,7 +177,11 @@ const setupCoastalIndexMap = async () => {
       const cardOverlap =
         container.getBoundingClientRect().bottom -
         card.getBoundingClientRect().top;
+      const searchOverlap =
+        searchForm.getBoundingClientRect().bottom -
+        container.getBoundingClientRect().top;
       fitToLayer(map, selection, {
+        paddingTopLeft: [15, searchOverlap + 15],
         paddingBottomRight: [15, cardOverlap + 15],
       });
 
@@ -114,6 +211,40 @@ const setupCoastalIndexMap = async () => {
     };
     selectZoneFromHash();
     window.addEventListener("hashchange", selectZoneFromHash);
+
+    const zoneHeading = listbox.querySelector('[role="heading"].coastal-zones');
+    const zoneGroup = listbox.querySelector('[role="group"].coastal-zones');
+    const showZoneResults = (text) => {
+      const code = text.trim().toUpperCase();
+      const matches = ZONE_CODE.test(code)
+        ? zones.features
+            .filter((feature) => feature.properties.id.startsWith(code))
+            .slice(0, MAX_ZONE_RESULTS)
+        : [];
+      makeListFromResult(
+        zoneGroup,
+        zoneHeading,
+        matches.map(({ properties: { id, name } }) => ({
+          text: `${id}: ${name}`,
+          url: `/forecast/marine/coastal/${id}/overview/`,
+        })),
+      );
+      zoneHeading.classList.toggle("hidden", !matches.length);
+      zoneGroup.classList.toggle("hidden", !matches.length);
+    };
+    combobox.input.addEventListener("input", () =>
+      showZoneResults(combobox.input.value),
+    );
+    clearButton.addEventListener("click", () => showZoneResults(""));
+
+    listbox.addEventListener("change", () => {
+      const [, zoneId] = listbox.selection?.dataset.url?.match(ZONE_URL) ?? [];
+      const feature = zonesById.get(zoneId);
+      if (feature) {
+        removePin();
+        selectZone(feature);
+      }
+    });
 
     card
       .querySelector(".wx-coastal-index-map-card__close")

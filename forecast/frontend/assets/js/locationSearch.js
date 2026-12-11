@@ -48,7 +48,7 @@
     // detect existing permissions, don't prompt because otherwise we end up
     // putting up our prompt for that user every time they try to use their
     // location.
-    let shouldPrompt = false;
+    let permissionStatus = null;
 
     if (navigator.permissions) {
       try {
@@ -88,7 +88,7 @@
 
         // If the user has not denied us permission, then we should show our own
         // prompt if the user has not yet granted us permission.
-        shouldPrompt = status.state === "prompt";
+        permissionStatus = status;
       } catch (_) {
         // An exception in the permissions API likely indicates that the specific
         // attribute we queried for isn't available. That doesn't mean the feature
@@ -105,10 +105,13 @@
 
       let proceed = true;
 
+      // Map searches recenter the map instead of navigating
+      const mapSearch = e.currentTarget.closest("[data-location-search-map]");
+
       // If location is available and we know that the user has neither denied or
       // granted us permission to use it, we will let them know before asking for
       // it. It's kind of a double-opt-in.
-      if (shouldPrompt) {
+      if (permissionStatus?.state === "prompt") {
         const text = gettext("js.location-search.prompt.user-consent.01");
         proceed = window.confirm(text);
       }
@@ -117,11 +120,13 @@
       // it, or the user has signaled that we can ask for it... ask for it!
       if (proceed) {
         // Show the loader animation, if available
-        window.dispatchEvent(
-          new CustomEvent("wx-show-navigation-loader", {
-            detail: { id: e.currentTarget.getAttribute("id") },
-          }),
-        );
+        if (!mapSearch) {
+          window.dispatchEvent(
+            new CustomEvent("wx-show-navigation-loader", {
+              detail: { id: e.currentTarget.getAttribute("id") },
+            }),
+          );
+        }
 
         navigator.geolocation.getCurrentPosition(
           // Success callback
@@ -129,6 +134,15 @@
             // Scale down the precision on these.
             const lat = Math.round(latitude * 1_000) / 1_000;
             const long = Math.round(longitude * 1_000) / 1_000;
+
+            if (mapSearch) {
+              window.dispatchEvent(
+                new CustomEvent("wx-map-location", {
+                  detail: { lat, lon: long },
+                }),
+              );
+              return;
+            }
 
             // And navigate away!
             goToLocationPage(lat, long);

@@ -142,6 +142,16 @@ div.wx_alert_map_legend--county {
 
 @include at-media("tablet") {
   .wx-coastal-index-map-container {
+    aspect-ratio: 3/2 !important;
+
+    &.wx-coastal-index-map-container__expanded {
+      aspect-ratio: 5/6 !important;
+    }
+  }
+}
+
+@include at-media("desktop") {
+  .wx-coastal-index-map-container {
     aspect-ratio: 16/9 !important;
 
     &.wx-coastal-index-map-container__expanded {
@@ -197,5 +207,44 @@ path.wx-coastal-zone--selected {
   @include at-media("tablet") {
     inset: auto units(2) var(--wx-map-card-bottom) auto;
     width: 320px;
+  }
+}
+
+.wx-coastal-index-map-search {
+  // Same inset as the Leaflet controls, clear of the right-hand column
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: calc(#{units(4)} + 20px);
+
+  // Above the card so the popup covers it
+  z-index: 1001;
+}
+
+.wx-coastal-index-map-search__use-location {
+  border-width: 0 0 1px;
+  font: inherit;
+}
+
+// Zoom sits under the search bar
+.wx-coastal-index-map-container .leaflet-top.leaflet-left {
+  top: units(6);
+}
+
+// Expand keeps its margin-1 bottom, so this tops it up to Leaflet's 10px gap
+.leaflet-top .leaflet-control.wx-coastal-index-map-locate {
+  margin-top: calc(10px - #{units(1)});
+}
+
+// Matches grid-col-4 on tablet and grid-col-6 on tablet-lg
+@include at-media("tablet") {
+  .wx-coastal-index-map-search {
+    width: 33.33%;
+  }
+}
+
+@include at-media("tablet-lg") {
+  .wx-coastal-index-map-search {
+    width: 50%;
   }
 }
