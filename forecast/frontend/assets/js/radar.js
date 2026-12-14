@@ -181,7 +181,7 @@ const setupRadar = () => {
     // need to in the future. Rather than patching the CMI library, we can just
     // update this.
     esriKey:
-      "AAPTxy8BH1VEsoebNVZXo8HurNPcJD0FIYgRqKcG6xxTBL9nh-VFBFPksbJUeCAaOBmIl7l_u3FU4qHnugzOvbnCvb7RMvR4FD_D4AhbAn2hMpcV-vKc8Oz6Kb0itTkdvSjaBCv5EHG20BLTk7jV0VSlPq_N9FhOT2bn2z510HsHPTf4N2TkszfZwmZgzRYHS06-OFp40ixlJ2vLLRK8a_L_ojVp3FXtRCXPNFWXFKQzYdiNzx12uaMvJ_riiEvC7vfrAT1_JWn0gzIT",
+      "AAPTaDm7qTu_WZHUV3i7NV9m78Q..KgfiNsvgA6Alz8BhDSjWEbsyEiwYx9a2tDXu5aPjOBYsM1N9pIZNWTUDf9zTXcFqEqvDYz_79bUJw4Uo0A4hBn8aWrSXItrHJVS3xszcLe5axVzJHoA6bKCPc-MmvqasPnBuJuHhM0szF66kTKsbD668nIeF-5xACeP0AXk5gclSe4LNA9TVMZtmaZO2f6GHU_XTn-tGJvUi8O8FZlsQSjrm5LBjniewWc6yN9nRr6VhNCEv-dshBQzJYDgn8woX8ga68yyXAT2_JWn0gzIT",
   };
 
   const target = activeTab
