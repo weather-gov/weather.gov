@@ -133,7 +133,7 @@ def wx_cwa_boundary_pbf(_, wfo):
 @cache_control(public=True, max_age=3600)
 def wx_coastal_zones_pbf(_):
     """Return Geobuf-encoded shapes for every coastal marine zone."""
-    zones = WeatherZone.objects.only("id", "name", "shape").filter(type__exact="marine:coastal")
+    zones = WeatherZone.objects.only("id", "zone_code", "name", "shape").filter(type__exact="marine:coastal")
 
     features = []
     for zone in zones:
@@ -142,7 +142,7 @@ def wx_coastal_zones_pbf(_):
             {
                 "type": "Feature",
                 "geometry": json.loads(shape.geojson),
-                "properties": {"id": zone.id.rsplit("/", 1)[-1], "name": zone.name},
+                "properties": {"id": zone.zone_code, "name": zone.name},
             }
         )
 
