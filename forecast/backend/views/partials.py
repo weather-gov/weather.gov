@@ -17,7 +17,7 @@ from backend.util import (
     process_state_alerts,
     sort_multipolygon_by_area,
 )
-from backend.views.geometry import SIMPLIFICATION_METERS
+from backend.views.geometry import SIMPLIFICATION_METERS, simplified_geojson
 from backend.views.offices import get_cwa_shape
 from backend.views.risk import process_ghwo_data
 from risk_data.util import get_risk_data_for_county, get_risk_data_for_state
@@ -133,16 +133,19 @@ def wx_cwa_boundary_pbf(_, wfo):
 @cache_control(public=True, max_age=3600)
 def wx_coastal_zones_pbf(_):
     """Return Geobuf-encoded shapes for every coastal marine zone."""
-    zones = WeatherZone.objects.only("id", "zone_code", "name", "shape").filter(type__exact="marine:coastal")
+    zones = (
+        WeatherZone.objects.filter(type__exact="marine:coastal")
+        .annotate(geojson=simplified_geojson(SIMPLIFICATION_METERS, preserve_topology=False))
+        .values_list("zone_code", "name", "geojson")
+    )
 
     features = []
-    for zone in zones:
-        shape = zone.shape.transform(3857, clone=True).simplify(SIMPLIFICATION_METERS).transform(4326, clone=True)
+    for zone_code, name, geojson in zones:
         features.append(
             {
                 "type": "Feature",
-                "geometry": json.loads(shape.geojson),
-                "properties": {"id": zone.zone_code, "name": zone.name},
+                "geometry": json.loads(geojson),
+                "properties": {"id": zone_code, "name": name},
             }
         )
 
