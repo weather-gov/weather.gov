@@ -2,13 +2,18 @@ import json
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
-from django.db.models import Func, Subquery, TextField
+from django.db.models import Subquery
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 
 from backend.models import WFO, Region
 from backend.util.nwsconnect import get_office_briefing
-from backend.views.geometry import CWA_COORDINATE_PRECISION, CWA_SIMPLIFICATION_METERS, GEOMETRY_BINARY_THRESHOLD
+from backend.views.geometry import (
+    CWA_COORDINATE_PRECISION,
+    CWA_SIMPLIFICATION_METERS,
+    GEOMETRY_BINARY_THRESHOLD,
+    simplified_geojson,
+)
 from spatial.models import WeatherCounties, WeatherCountyWarningAreas
 
 
@@ -35,16 +40,7 @@ def get_cwa_shape(wfo_code):
     shape = (
         WeatherCountyWarningAreas.objects.filter(wfo=wfo_code)
         .annotate(
-            geojson=Func(
-                "shape",
-                function="ST_AsGeoJSON",
-                template=(
-                    "%(function)s(ST_Transform(ST_SimplifyPreserveTopology("
-                    f"ST_Transform(%(expressions)s, 3857), {CWA_SIMPLIFICATION_METERS}), 4326), "
-                    f"{CWA_COORDINATE_PRECISION})"
-                ),
-                output_field=TextField(),
-            ),
+            geojson=simplified_geojson(CWA_SIMPLIFICATION_METERS, CWA_COORDINATE_PRECISION),
         )
         .values_list("geojson", flat=True)
         .first()

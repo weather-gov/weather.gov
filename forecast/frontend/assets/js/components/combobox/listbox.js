@@ -354,4 +354,6 @@ export default class Listbox extends HTMLElement {
   }
 }
 
-window.customElements.define("wx-listbox", Listbox);
+if (!window.customElements.get("wx-listbox")) {
+  window.customElements.define("wx-listbox", Listbox);
+}
