@@ -28,7 +28,7 @@ export const getPacificZoneGridData = async (latitude, longitude) => {
   try {
     const db = await openDatabase();
     const result = await db.query(
-      `SELECT REGEXP_REPLACE(id, '^.*/', '') AS zone, wfo
+      `SELECT zone_code AS zone, wfo
         FROM weathergov_geo_zones
         WHERE type = 'forecast'
         AND wfo = ANY($1::text[])

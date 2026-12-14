@@ -20,6 +20,7 @@ class TestCoastalViews(TestCase):
         self.addCleanup(forecast_patcher.stop)
         self.zone_ar = spatial.WeatherZone.objects.create(
             id="https://api.weather.gov/zones/forecast/AMZ999",
+            zone_code="AMZ999",
             state=None,
             shape=GEOSGeometry("POLYGON((3 7, 7 7, 7 3, 3 3, 3 7))"),
             type="marine:coastal",
@@ -28,6 +29,7 @@ class TestCoastalViews(TestCase):
         )
         self.zone_ar = spatial.WeatherZone.objects.create(
             id="https://api.weather.gov/zones/forecast/AKZ999",
+            zone_code="AKZ999",
             state="AK",
             shape=GEOSGeometry("POLYGON((3 7, 7 7, 7 3, 3 3, 3 7))"),
             type="public",

@@ -132,6 +132,7 @@ class TestLoadGridpoints(TransactionTestCase):
         half = size / 2
         spatial.WeatherZone.objects.create(
             id=f"{zone_type}-{spatial.WeatherZone.objects.count()}",
+            zone_code=f"XYZ{spatial.WeatherZone.objects.count():03d}",
             type=zone_type,
             shape=Polygon.from_bbox((lon - half, lat - half, lon + half, lat + half)),
         )

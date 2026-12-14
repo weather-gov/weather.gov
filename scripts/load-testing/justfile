@@ -17,7 +17,7 @@ generate-states:
 
 generate-coastal-zones:
   podman compose -f {{justfile_directory()}}/../../docker-compose.yml exec -T web \
-    python manage.py shell --no-imports -c "import json; from spatial.models import WeatherZone; print(json.dumps(sorted(z.rsplit('/', 1)[-1] for z in WeatherZone.objects.filter(type='marine:coastal').values_list('id', flat=True)), indent=4))" \
+    python manage.py shell --no-imports -c "import json; from spatial.models import WeatherZone; print(json.dumps(list(WeatherZone.objects.filter(type='marine:coastal').order_by('zone_code').values_list('zone_code', flat=True)), indent=4))" \
     > {{justfile_directory()}}/data/coastal_zones.json
 
 generate-all: generate-counties generate-states generate-coastal-zones

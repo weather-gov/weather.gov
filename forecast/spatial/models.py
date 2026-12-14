@@ -20,6 +20,7 @@ class WeatherZone(models.Model):
     """Represents a forecast, fire, or marine zone."""
 
     id = models.CharField(max_length=45, primary_key=True)
+    zone_code = models.CharField(max_length=6, null=True)
     state = models.CharField(max_length=2, null=True)
     shape = models.GeometryField()
     type = models.TextField(null=True)

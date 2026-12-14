@@ -23,8 +23,8 @@ def coastal_alerts(request, zone_id):
     """Render the coastal zone alert page."""
     # Currently querying with endswith until column with zone_id is ready
     zone = get_object_or_404(
-        WeatherZone.objects.only("id", "name", "shape"),
-        id__endswith=zone_id.upper(),
+        WeatherZone.objects.only("id", "zone_code", "name", "shape"),
+        zone_code__exact=zone_id.upper(),
         type__exact="marine:coastal",
     )
 
@@ -47,8 +47,8 @@ def coastal_alerts(request, zone_id):
 def coastal_forecast(request, zone_id):
     """Render the coastal zone forecast page."""
     zone = get_object_or_404(
-        WeatherZone.objects.only("id", "name", "shape"),
-        id__endswith=zone_id.upper(),
+        WeatherZone.objects.only("id", "zone_code", "name", "shape"),
+        zone_code__exact=zone_id.upper(),
         # TODO: This will need to be removed for custom messaging to work, though
         type__exact="marine:coastal",
     )
@@ -96,7 +96,7 @@ def coastal_forecast(request, zone_id):
 def coastal_conditions(request, zone_id):
     """Render the coastal zone conditions page."""
     zone = get_object_or_404(
-        WeatherZone.objects.defer("shape"), id__endswith=zone_id.upper(), type__exact="marine:coastal"
+        WeatherZone.objects.defer("shape"), zone_code__exact=zone_id.upper(), type__exact="marine:coastal"
     )
     return render(
         request,

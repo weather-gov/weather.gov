@@ -323,21 +323,24 @@ def load_zones(force=False):
 
     for type, url in zonetypes:
         # Use type=type as a default argument to bind the loop variable to the
-        # function. Otherwise we get a B023 lint error.
-        # https://docs.astral.sh/ruff/rules/function-uses-loop-variable/
-        def getid(feature, type=type):
-            return (
+                # function. Otherwise we get a B023 lint error.
+                # https://docs.astral.sh/ruff/rules/function-uses-loop-variable/
+        def get_zone_code(feature, type=type):
+            return(
+                feature.get("ID")
                 # Unlike forecast zones, marine zones have fully-qualified IDs, so
-                # we just boop the URL part right on the front. The API uses
-                # "forecast" in the path so we do too.
-                f"https://api.weather.gov/zones/forecast/{feature.get('ID')}"
+                # we just don't need to build the zone ID.
                 if type.startswith("marine:")
                 # For forecast and fire zones, however, the zone ID is only
                 # unique within the state and type to which it belongs. So we
-                # build up a globally-unique zone ID ourselves. This URI should
-                # match the zone IDs returned by the API.
-                else (f"https://api.weather.gov/zones/{type}/{feature.get('STATE')}Z{feature.get('ZONE')}")
+                # build up a globally-unique zone ID ourselves.
+                else f"{feature.get('STATE')}Z{feature.get('ZONE')}"
             )
+        def getid(feature, type=type):
+            # Id Stores the API URI for the zone
+            zone_type = "fire" if type=="fire" else "forecast"
+            # This URI should match the zone IDs returned by the API.
+            return f"https://api.weather.gov/zones/{zone_type}/{get_zone_code(feature, type)}"
 
         def getquery(feature):
             return "id=%s", [getid(feature)]
@@ -351,6 +354,7 @@ def load_zones(force=False):
                 wfo_column_name = "WFO"
             WeatherZone(
                 id=getid(feature),
+                zone_code=get_zone_code(feature, type),
                 # Marine zones don't have states
                 state=None if type.startswith("marine:") else feature.get("STATE"),
                 type=type,
