@@ -12,6 +12,7 @@ from django.views.decorators.vary import vary_on_headers
 from backend import interop
 from backend.models import WFO
 from backend.util import get_weather_story_from_point_data, get_wfo_from_afd
+from backend.util.alert import point_has_alerts
 from backend.util.point import add_county_label, is_htmx_request, render_as_htmx, should_use_htmx_for_point
 
 from ._helpers import get_redirect_for_afd_queries
@@ -84,26 +85,9 @@ def check_marine(point, lat, lon):
 @decimal_redirect
 def point_location(_, lat, lon):  # noqa: C901
     """Render the forecast for a given latitude & longitude."""
-    point = interop.get_point_forecast(lat, lon)
-
-    if "status" in point and point["status"] == HTTPStatus.NOT_FOUND:
-        raise Http404(point)
-
-    # If a marine point, check if coastal is allowed, else block all marine
-    check_marine(point, lat, lon)
-
-    # If there is not latitude and longitude data in the returned
-    # point dict, we need to add it from the url params
-    if "point" not in point:
-        point["point"] = {"latitude": lat, "longitude": lon}
-    elif "latitude" not in point["point"] or "longitude" not in point["point"]:
-        point["point"]["latitude"] = lat
-        point["point"]["longitude"] = lon
-
     # If there are alerts for this point location, redirect to the alerts
     # tab page
-    alert_items = point.get("alerts", {}).get("items", [])
-    if len(alert_items) > 0:
+    if point_has_alerts(lat, lon):
         return redirect(
             reverse(
                 "point_forecast_alerts",
