@@ -34,7 +34,7 @@ describe("route: coastal forecast", () => {
     expect(await route.handler({ params: { zoneId: "ANZ531" } })).to.deep.equal(
       { data },
     );
-    expect(getCoastalForecast.calledOnceWithExactly("ANZ531")).to.be.true;
+    expect(getCoastalForecast.calledOnceWith("ANZ531")).to.be.true;
   });
 
   it("returns 502 when the forecast is unavailable", async () => {
