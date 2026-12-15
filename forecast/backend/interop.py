@@ -17,6 +17,7 @@ from spatial.models import WeatherAlertsCache
 _ID_REGEX = re.compile("[^A-Z0-9]", re.IGNORECASE)
 _WPC_VARIABLES = ("rain", "snow", "freezingRain")
 _WPC_ANCHOR_HOUR = 12
+_HEALTH_TIMEOUT = 2
 _requests_session = None
 
 
@@ -46,13 +47,17 @@ def _get_liquid_title(has_frozen_precip):
     return _("precip-table.table-header+legend.rain.01")
 
 
-def _fetch(url, query_params=None):
+def _fetch(url, query_params=None, timeout=None):
     """Fetch a dictionary from the interop layer."""
     base_url = getenv("INTEROP_URL")
     full_url = f"{base_url}{url}"
     # note that interop has a 60s body timeout and gunicorn has a 60s worker timeout
     try:
-        response = _get_requests_session().get(full_url, timeout=settings.API_INTEROP_TIMEOUT, params=query_params)
+        response = _get_requests_session().get(
+            full_url,
+            timeout=timeout or settings.API_INTEROP_TIMEOUT,
+            params=query_params,
+        )
     except Timeout:
         raise Http504 from None
     except HTTPError:
@@ -410,8 +415,10 @@ def get_county_data(countyfips):
 
 def get_health():
     """Fetch the interop health status."""
-    url = "/"
-    return _fetch(url)
+    try:
+        return _fetch("/", timeout=_HEALTH_TIMEOUT)
+    except Exception as e:
+        return {"ok": False, "error": e.__class__.__name__}
 
 
 def get_briefing(wfo):

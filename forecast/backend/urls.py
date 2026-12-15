@@ -96,7 +96,9 @@ urlpatterns = [
     path("forecast/point/<float:lat>/<float:lon>/maps/", point.point_location_maps, name="point_forecast_maps"),
     path("forecast/point/<float:lat>/<float:lon>/analysis/",
          point.point_location_analysis, name="point_forecast_analysis"),
-    path("health/", index.health, name="health"),
+    # Metadata
+    re_path(r"^healthz/?$", index.liveness, name="liveness"),
+    re_path(r"^health/?$", index.readiness, name="readiness"),
     path("llms.txt", TemplateView.as_view(template_name="llms.txt", content_type="text/plain")),
     path("robots.txt", TemplateView.as_view(template_name="robots.txt", content_type="text/plain")),
     # Deprecated URLs with custom 404 pages

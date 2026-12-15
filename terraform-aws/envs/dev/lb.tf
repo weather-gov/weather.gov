@@ -34,6 +34,13 @@ resource "aws_lb_target_group" "django" {
   target_type = "ip"
   vpc_id      = data.aws_vpc.main.id
 
+  health_check {
+    path     = "/health/"
+    matcher  = "200"
+    interval = 30
+    timeout  = 5
+  }
+
   tags = {
     "noaa:subcomponent" = "network"
   }
@@ -66,8 +73,10 @@ resource "aws_security_group" "lb" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "lb_http" {
-  # TODO we need ingress here somehow
-  for_each = toset([data.aws_vpc.main.cidr_block])
+  for_each = toset(concat(
+    [data.aws_vpc.main.cidr_block],
+    compact(split(",", var.ingress_cidrs)),
+  ))
 
   security_group_id = aws_security_group.lb.id
   description       = "HTTP from ${each.value}"
