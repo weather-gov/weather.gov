@@ -1,10 +1,14 @@
 from unittest import mock
 from zoneinfo import ZoneInfo
 
+from django.contrib.gis.geos import GEOSGeometry
+from django.db import DatabaseError
 from django.test import TestCase
 from freezegun import freeze_time
 
-from backend.util.alert import set_timing
+from backend.util import disable_logging_for_quieter_tests
+from backend.util.alert import point_has_alerts, set_timing
+from spatial.models import WeatherAlertsCache
 
 
 class TestAlertUtilities(TestCase):
@@ -131,3 +135,32 @@ class TestAlertUtilities(TestCase):
         alert = {"onset": "2024-09-03T08:00:00-05:00"}
         set_timing(alert, ZoneInfo("America/Chicago"))
         self.assertEqual(alert["duration"], "Tuesday")
+
+class TestPointHasAlerts(TestCase):
+    """Tests the point alert check."""
+
+    def setUp(self):
+        """Set up alerts, this shape is taken from a random alert in Volusia, FL."""
+        geom = "SRID=4326;POLYGON ((-81.39 28.9, -81.5 29.08, -81.42 29.1, -81.31 28.93, -81.39 28.9))"
+        WeatherAlertsCache.objects.create(
+            hash="h",
+            alertjson={},
+            counties=[],
+            states=[],
+            shape_simplified=GEOSGeometry(geom)
+        )
+
+    def test_point_inside_alert(self):
+        """Test that a point is inside an alert."""
+        self.assertTrue(point_has_alerts(29.0, -81.4))
+
+    def test_point_outside_alert(self):
+        """Test that a point is outside an alert."""
+        self.assertFalse(point_has_alerts(35.0, -81.4))
+
+    @disable_logging_for_quieter_tests
+    @mock.patch("backend.util.alert.connection")
+    def test_database_error_returns_false(self, mock_connection):
+        """Test that a database error falls back to no alerts."""
+        mock_connection.cursor.side_effect = DatabaseError("boom")
+        self.assertFalse(point_has_alerts(29.0, -81.4))

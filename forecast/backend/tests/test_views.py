@@ -106,7 +106,7 @@ class TestViews(TestCase):
         response = self.client.get("/forecast/point/11.1/22.2", follow=True)
 
         mock_get_point_forecast.assert_called_with(11.1, 22.2)
-        self.assertEqual(mock_get_point_forecast.call_count, 2)
+        self.assertEqual(mock_get_point_forecast.call_count, 1)
         self.assertTemplateUsed(response, "weather/point/today.html")
         self.assertEqual(
             response.context["point"],
@@ -133,7 +133,7 @@ class TestViews(TestCase):
         response = self.client.get("/forecast/point/11.1/22.2", follow=True)
 
         mock_get_point_forecast.assert_called_with(11.1, 22.2)
-        self.assertEqual(mock_get_point_forecast.call_count, 2)
+        self.assertEqual(mock_get_point_forecast.call_count, 1)
         self.assertTemplateUsed(response, "weather/point/today-with-htmx.html")
         self.assertEqual(
             response.context["point"],
@@ -159,7 +159,7 @@ class TestViews(TestCase):
         response = self.client.get("/forecast/point/11.1/22.2", follow=True)
 
         mock_get_point_forecast.assert_called_with(11.1, 22.2)
-        self.assertEqual(mock_get_point_forecast.call_count, 2)
+        self.assertEqual(mock_get_point_forecast.call_count, 1)
         self.assertTemplateUsed(response, "weather/point/today.html")
         self.assertEqual(
             response.context["point"],
@@ -185,7 +185,7 @@ class TestViews(TestCase):
         response = self.client.get("/forecast/point/11.1/22.2", follow=True)
 
         mock_get_point_forecast.assert_called_with(11.1, 22.2)
-        self.assertEqual(mock_get_point_forecast.call_count, 2)
+        self.assertEqual(mock_get_point_forecast.call_count, 1)
         self.assertTemplateUsed(response, "weather/point/today-with-htmx.html")
         self.assertEqual(
             response.context["point"],
@@ -290,7 +290,7 @@ class TestViews(TestCase):
         response = self.client.get("/forecast/point/11.1/22.2?update", follow=True)
 
         mock_get_point_forecast.assert_called_with(11.1, 22.2)
-        self.assertEqual(mock_get_point_forecast.call_count, 2)
+        self.assertEqual(mock_get_point_forecast.call_count, 1)
         self.assertTemplateUsed(response, "weather/point/today.html")
         self.assertEqual(
             response.context["point"],
@@ -316,7 +316,7 @@ class TestViews(TestCase):
         response = self.client.get("/forecast/point/11.1/22.2?update", follow=True)
 
         mock_get_point_forecast.assert_called_with(11.1, 22.2)
-        self.assertEqual(mock_get_point_forecast.call_count, 2)
+        self.assertEqual(mock_get_point_forecast.call_count, 1)
         self.assertTemplateUsed(response, "weather/point/today-with-htmx.html")
         self.assertEqual(
             response.context["point"],
@@ -390,7 +390,7 @@ class TestViews(TestCase):
 
         response = self.client.get("/forecast/point/11.1/22.2", follow=True)
 
-        self.assertEqual(mock_get_point_forecast.call_count, 2)
+        self.assertEqual(mock_get_point_forecast.call_count, 1)
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "weather/point/today.html")
 
@@ -406,14 +406,16 @@ class TestViews(TestCase):
 
         response = self.client.get("/forecast/point/11.1/22.2", follow=True)
 
-        self.assertEqual(mock_get_point_forecast.call_count, 2)
+        self.assertEqual(mock_get_point_forecast.call_count, 1)
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "weather/point/today-with-htmx.html")
 
     @override_settings(POINT_FORECAST_HTMX=False)
+    @mock.patch("backend.views.point.point_has_alerts")
     @mock.patch("backend.views.point.interop.get_point_forecast")
-    def test_point_location_with_alerts_but_no_forecast(self, mock_get_point_forecast):
+    def test_point_location_with_alerts_but_no_forecast(self, mock_get_point_forecast, mock_point_has_alerts):
         """Test the point location view when we have alerts but no forecast."""
+        mock_point_has_alerts.return_value = True
         mock_get_point_forecast.return_value = {
             "error": True,
             "status": 200,
@@ -440,9 +442,11 @@ class TestViews(TestCase):
         self.assertContains(response, "Upper left County, None</a>")
 
     @override_settings(POINT_FORECAST_HTMX=True)
+    @mock.patch("backend.views.point.point_has_alerts")
     @mock.patch("backend.views.point.interop.get_point_forecast")
-    def test_point_location_with_alerts_but_no_forecast_with_htmx(self, mock_get_point_forecast):
+    def test_point_location_with_alerts_but_no_forecast_with_htmx(self, mock_get_point_forecast, mock_point_has_alerts):
         """Test the point location view when we have alerts but no forecast."""
+        mock_point_has_alerts.return_value = True
         mock_get_point_forecast.return_value = {
             "error": True,
             "status": 200,
@@ -480,7 +484,7 @@ class TestViews(TestCase):
         response = self.client.get("/forecast/point/11.1/22.2", follow=True)
 
         mock_get_point_forecast.assert_called_with(11.1, 22.2)
-        self.assertEqual(mock_get_point_forecast.call_count, 2)
+        self.assertEqual(mock_get_point_forecast.call_count, 1)
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "weather/point/today.html")
         self.assertTemplateUsed(response, "weather/partials/uswds-alert.html")
@@ -498,7 +502,7 @@ class TestViews(TestCase):
         response = self.client.get("/forecast/point/11.1/22.2", follow=True)
 
         mock_get_point_forecast.assert_called_with(11.1, 22.2)
-        self.assertEqual(mock_get_point_forecast.call_count, 2)
+        self.assertEqual(mock_get_point_forecast.call_count, 1)
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "weather/point/today-with-htmx.html")
         self.assertTemplateUsed(response, "weather/partials/uswds-alert.html")
@@ -700,9 +704,11 @@ class TestViews(TestCase):
         self.assertEqual(response.status_code, 200)
 
 
+    @mock.patch("backend.views.point.point_has_alerts")
     @mock.patch("backend.views.point.interop.get_point_forecast")
-    def test_point_location_root_redirect_with_alerts(self, mock_get_point_forecast):
+    def test_point_location_root_redirect_with_alerts(self, mock_get_point_forecast, mock_point_has_alerts):
         """Test that getting the point location root redirects to alerts."""
+        mock_point_has_alerts.return_value = True
         mock_get_point_forecast.return_value = {
             "grid": {"wfo": "TST", "type": "land", "marineType": None },
             "place": {"timezone": "America/New_York"},
