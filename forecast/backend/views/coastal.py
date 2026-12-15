@@ -1,13 +1,53 @@
 import json
 import logging
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import cache_control
 
 from backend import interop
-from spatial.models import WeatherZone
+from backend.util import sort_alert_key
+from backend.util.alert import set_timing
+from spatial.models import WeatherAlertsCache, WeatherZone
 
 logger = logging.getLogger(__name__)
+
+ALERT_LEVEL_PRIORITIES = {"warning": 1024, "watch": 512, "other": 0}
+
+
+# Shared alert processing across all coastal tabs.
+def _get_coastal_alerts(zone_id, zone_info):
+    """Fetch and prepare cached alerts for a coastal zone."""
+    try:
+        timezones = zone_info.get("timeZone") or []
+        try:
+            localtz = ZoneInfo(timezones[0] if timezones else "UTC")
+        except (ZoneInfoNotFoundError, ValueError, TypeError):
+            logger.warning("Invalid timezone for coastal zone %s; using UTC", zone_id)
+            localtz = ZoneInfo("UTC")
+
+        cached_alerts = list(
+            WeatherAlertsCache.objects.filter(zones__contains=[zone_id.upper()]).only(
+                "id", "alertjson", "alertkind", "zones"
+            )
+        )
+
+        cached_alerts.sort(key=lambda alert: sort_alert_key(alert.alertjson))
+        alerts = []
+        for cached_alert in cached_alerts:
+            alert = cached_alert.alertjson
+            alert["finish"] = alert.get("finish") or alert.get("ends")
+            set_timing(alert, localtz)
+            alert["unique_id"] = f"coastal_{cached_alert.pk}"
+            alerts.append(alert)
+
+        levels = (alert["metadata"]["level"]["text"] for alert in alerts)
+        highest = max(levels, key=lambda level: ALERT_LEVEL_PRIORITIES.get(level, 0), default=None)
+    except Exception:
+        logger.exception("Could not retrieve or process alerts for coastal zone %s", zone_id)
+        return {"items": [], "highestLevel": None, "metadata": {"error": True}}
+    else:
+        return {"items": alerts, "highestLevel": highest}
 
 
 @cache_control(public=True, max_age=3600)
@@ -28,16 +68,37 @@ def coastal_alerts(request, zone_id):
         type__exact="marine:coastal",
     )
 
+    zone_info = interop.get_zone_info(zone_id)
+
+    # If the zone type is not coastal, skip the rest and render a not supported response.
+    # TODO: add custom 404 handling
+
+    alerts = _get_coastal_alerts(zone_id, zone_info)
+
+    levels_seen = {alert["metadata"]["level"]["text"] for alert in alerts["items"]}
+    sorted_levels = sorted(
+        list(levels_seen), key=lambda level_priority: ALERT_LEVEL_PRIORITIES.get(level_priority, 0), reverse=True
+    )
+    legend_levels = [
+        {
+            "name": level,
+            "css_class": f"wx_alert_map_legend--{level if level != 'other' else 'advisory'}",
+            "translation_key": f"alerts.legend.{level if level != 'other' else 'advisory'}-area.01",
+        }
+        for level in sorted_levels
+    ]
+
     return render(
         request,
         "weather/coastal/alerts.html",
         {
             "zone_id": zone_id,
             "zone": zone,
+            "zone_properties": zone_info,
             "zone_shape": json.loads(zone.shape.geojson),
-            "alerts": [],
-            "alerts_error": False,
-            "data": {"alert_levels": []},
+            "alerts": alerts["items"],
+            "alerts_error": alerts.get("metadata", {}).get("error", False),
+            "data": {"alert_levels": legend_levels},
             "title_trans_args": {"zone": zone_id},
         },
     )
@@ -73,13 +134,14 @@ def coastal_forecast(request, zone_id):
     forecast = interop.get_coastal_forecast(zone_id)
     forecast_error = bool(forecast.get("error"))
     periods = forecast.get("periods") or []
+    alerts = _get_coastal_alerts(zone_id, zone_info)
 
     return render(
         request,
         "weather/coastal/forecast.html",
         {
-            "alerts": [],
-            "alerts_error": False,
+            "alerts": alerts["items"],
+            "alerts_error": alerts.get("metadata", {}).get("error", False),
             "zone_id": zone_id,
             "zone": zone,
             "synopsis": None,
@@ -96,10 +158,23 @@ def coastal_forecast(request, zone_id):
 def coastal_conditions(request, zone_id):
     """Render the coastal zone conditions page."""
     zone = get_object_or_404(
-        WeatherZone.objects.defer("shape"), zone_code__exact=zone_id.upper(), type__exact="marine:coastal"
+        WeatherZone.objects.only("id", "name", "shape"),
+        zone_code__exact=zone_id.upper(),
+        type__exact="marine:coastal",
     )
+
+    zone_info = interop.get_zone_info(zone_id)
+    alerts = _get_coastal_alerts(zone_id, zone_info)
+
     return render(
         request,
         "weather/coastal/conditions.html",
-        {"zone_id": zone_id, "zone": zone, "title_trans_args": {"zone": zone_id}},
+        {
+            "zone_id": zone_id,
+            "zone": zone,
+            "zone_info": zone_info,
+            "alerts": alerts["items"],
+            "alerts_error": alerts.get("metadata", {}).get("error", False),
+            "title_trans_args": {"zone": zone_id}
+        },
     )

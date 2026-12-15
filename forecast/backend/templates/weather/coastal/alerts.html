@@ -32,11 +32,23 @@
 {% endblock %}
 {% block page_content %}
   <div class="height-full bg-base-lightest">
-    {% include 'weather/coastal/name.html' with zone_name=zone.name zone_id=zone_id %}
+    <div class="bg-primary-darker">
+      {% include 'weather/coastal/name.html' with zone_name=zone.name zone_id=zone_id %}
+      {% if alerts|length > 0 %}
+        <div class="padding-bottom-105">
+          <div class="grid-container margin-top-0">
+            {% include "weather/partials/marine-alert-summary.html" with alerts=alerts zone_id=zone_id is_alerts_page=True %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
     <wx-tabbed-nav class="flex-1 display-flex flex-column position-relative flex-1" id="coastal-page-tabbed-nav">
     {% include "weather/coastal/tabs.html" with url_name=request.resolver_match.url_name %}
     <div class="padding-bottom-4">
       <div class="grid-container">
+        {% if alerts_error %}
+          {% render_critical_component_error component_name="alerts" tab_type="zone" %}
+        {% else %}
         <div class="grid-row">
           <div class="grid-col-12">
             <h2 class="text-normal text-primary-darker margin-bottom-2">{{"coastal.heading.alerts.01"|t}}</h2>
@@ -47,15 +59,12 @@
             <div class="line-height-sans-4 margin-bottom-2">{{"coastal.alerts.description.01"|t}}</div>
             {% include 'weather/partials/coastal-alerts-map.html' with levels=data.alert_levels %}
           </div>
-          <div class="grid-col-12 tablet-lg:grid-col-5">
-            {% if alerts_error %}
-              {% render_non_critical_error_component component_name="alerts" %}
-            {% else %}
-              <div id="coastal-alert-container">
-                <wx-alerts class="wx-alerts-coastal margin-top-2 tablet-lg:margin-top-0">
+          <div class="grid-col-12 tablet-lg:grid-col-5 margin-top-2 tablet-lg:margin-top-0">
+              <div id="zone-alert-container">
+                <wx-alerts class="wx-alerts-coastal">
                 {% if alerts|length > 0 %}
                   {% for alert in alerts %}
-                    {% include "weather/partials/alert-accordion.html" with alert=alert icon="true" alert_days=alert.alertDays %}
+                    {% include "weather/partials/marine-alert-accordion.html" with alert=alert icon="true" %}
                   {% endfor %}
                 {% else %}
                   <div data-no-alerts-day="0"
@@ -63,7 +72,6 @@
                 {% endif %}
                 </wx-alerts>
               </div>
-            {% endif %}
           </div>
         </div>
         <div class="grid-row">
@@ -75,6 +83,7 @@
             </div>
           </div>
         </div>
+        {% endif %}
       </div>
     </div>
     </wx-tabbed-nav>

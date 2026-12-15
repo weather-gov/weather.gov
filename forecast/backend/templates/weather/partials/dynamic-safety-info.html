@@ -4,6 +4,7 @@
 -- Used by: backend.templatetags.weather_partials.dynamic_safety_information
 {% endcomment %}
 {% if body %}
+  <hr class="border-base-light">
   <h4 class="wx-visual-h3 text-primary-dark text-normal">{{ "safety.labels.tips.01" | t }}</h4>
   <div class="usa-prose wx-safety-tips">{{ body }}</div>
 {% endif %}

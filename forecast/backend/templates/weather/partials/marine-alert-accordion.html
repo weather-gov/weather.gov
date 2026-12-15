@@ -1,0 +1,89 @@
+{% load tz %}
+{% comment %}
+-- Template purpose:
+--   Display an individual collapsible weather alert.
+-- Used by: coastal/alerts.html
+{% endcomment %}
+<div class="usa-accordion usa-accordion--bordered margin-bottom-1 alert-level__{{ alert.metadata.level.text }}"
+     id="alert_{{ alert.unique_id }}"
+     data-alert>
+  <h3 class="usa-accordion__heading font-heading-md">
+    <button type="button"
+            class="usa-accordion__button text-ls-1 wx-line-height-tight"
+            aria-expanded="false"
+            aria-controls="a{{ alert.unique_id }}"
+            data-button-for="#alert_{{ alert.unique_id }}">
+      {% if icon %}
+        <div class="display-flex flex-align-start">
+          <div class="maxw-3 height-3 margin-right-1">
+            <svg role="img" aria-hidden="true" class="width-full height-full">
+              <use xlink:href="{% static 'images/uswds/sprite.svg' %}#warning"></use>
+            </svg>
+          </div>
+      {% endif %}
+      {{ alert.event }}
+      {% if icon %}
+        </div>
+      {% endif %}
+    </button>
+  </h3>
+  <div id="a{{ alert.unique_id }}" class="usa-accordion__content usa-prose" hidden>
+    {% localtime off %}
+      <p class="font-sans-md text-bold text-primary-darker margin-y-0">
+        {% if alert.timing.end %}
+          {% trans_with_args "alerts.text.in-effect-from-until.01" with start=alert.timing.start|date:"l m/d g:i A T" end=alert.timing.end|date:"l m/d g:i A T" %}
+        {% else %}
+          {% trans_with_args "alerts.text.in-effect-from.01" with start=alert.timing.start|date:"l m/d g:i A T" %}
+        {% endif %}
+      </p>
+    {% endlocaltime %}
+    <p class="margin-y-05">{% trans_with_args "alerts.text.issued-by.01" with sender=alert.sender %}</p>
+    {% comment %}
+    We don't translate alert descriptions for now. There is a larger
+    effort to do those translations in realtime and we will try to hook
+    into that when the time comes. For now... we can't really do anything.
+    {% endcomment %}
+    {% for element in alert.description %}
+      {% if element.type == "heading" %}
+        <h4 class="wx-visual-h3 text-normal text-primary-dark">{{ element.text | title }}</h4>
+      {% elif element.type == "paragraph" %}
+        <p>
+          {% for node in element.nodes %}
+            {% if node.type == "link" %}
+              <a href="{{ node.url }}"
+                 class="usa-link{% if node.external %} usa-link--external{% endif %}">{{ node.url }}</a>
+            {% else %}
+              {{ node.content }}
+            {% endif %}
+          {% endfor %}
+        </p>
+      {% else %}
+        {{ node }}
+      {% endif %}
+    {% endfor %}
+    {% if alert.instruction %}
+      <h4 class="wx-visual-h3 text-normal text-primary-dark">{{ "alerts.labels.what-to-do.01" | t }}</h4>
+      <p>{{ alert.instruction | normalize_alert_whitespace }}</p>
+    {% endif %}
+    <hr class="border-base-light">
+    <div class="grid-container margin-0 padding-0">
+      <div class="grid-row">
+        <div class="grid-col-12">
+          <h4 class="wx-visual-h3 text-normal text-primary-dark margin-bottom-05">{{ "alerts.labels.areas-impacted.01" |t }}</h4>
+          {% comment %}
+            # Some alerts come with location information in the description text, but 
+            # for coastal and marine alerts, this information is often limited.
+            # Instead, we can use the list of impacted areas provided by AWIPS. 
+          {% endcomment %}
+          {% if alert.area %}
+            <ul class="usa-list {% if alert.area|length > 7 %}wx-col-2{% endif %}">
+              {% for areaName in alert.area %}<li>{{ areaName }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <!-- Dynamic Safety Information should go here! -->
+    {% dynamic_safety_information alert.event %}
+  </div>
+</div>

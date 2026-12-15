@@ -23,7 +23,7 @@
       <div class="wx-focus-offset-205" id="risks" aria-labelledby="risks-tab-button" tabindex="0">
         <div class="grid-container">
           {% if data.public.riskOverview.error %}
-            {% render_critical_component_error component_name="risks" for_state=True %}
+            {% render_critical_component_error component_name="risks" tab_type="state" %}
           {% else %}
           {% include "weather/partials/risk-overview-summary.html" with ghwo=data.public.riskOverview for_state=True %}
             <div class="margin-top-2">

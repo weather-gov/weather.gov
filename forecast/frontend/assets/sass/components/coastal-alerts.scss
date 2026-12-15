@@ -1,0 +1,8 @@
+@use "uswds-core" as *;
+
+// Keep fragment targets below the sticky coastal navigation.
+#zone-alert-container [data-alert] {
+  scroll-margin-top: calc(
+    var(--coastal-tabs-height, #{units(7)}) + #{units(1)}
+  );
+}

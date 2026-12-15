@@ -413,7 +413,7 @@ def render_critical_component_error(
         component_name=None,
         *,
         error_code=None,
-        for_state=False,
+        tab_type=None,
         heading_level=2,
         margin_top=3
 ):
@@ -427,7 +427,8 @@ def render_critical_component_error(
     return {
         "headline": headline,
         "error_code": error_code,
-        "for_state": for_state,
+        "for_state": tab_type == "state",
+        "for_zone": tab_type == "zone",
         "heading_level": heading_level,
         "margin_top": margin_top
     }
