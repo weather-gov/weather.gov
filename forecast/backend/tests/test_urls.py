@@ -99,11 +99,18 @@ class TestUrls(TestCase):
         self.assertEqual(back, "/place/FF/Anywhere/")
 
     def test_health(self):
-        """Test health endpoint."""
-        resolver = resolve("/health/")
-        back = reverse("health")
-        self.assertEqual(resolver.func, index.health)
-        self.assertEqual(back, "/health/")
+        """Test readiness endpoint (called by internal ALB)."""
+        back = reverse("readiness")
+        self.assertEqual(resolve("/health/").func, index.readiness)
+        self.assertEqual(resolve("/health").func, index.readiness)
+        self.assertEqual(back, "/health")
+
+    def test_liveness(self):
+        """Test liveness endpoint (called by NEC)."""
+        back = reverse("liveness")
+        self.assertEqual(resolve("/healthz/").func, index.liveness)
+        self.assertEqual(resolve("/healthz").func, index.liveness)
+        self.assertEqual(back, "/healthz")
 
     def test_robots(self):
         """Test for robots.txt."""

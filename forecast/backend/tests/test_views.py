@@ -703,6 +703,11 @@ class TestViews(TestCase):
         response = self.client.get("/health/")
         self.assertEqual(response.status_code, 200)
 
+    def test_liveness(self):
+        """Test the liveness endpoint."""
+        response = self.client.get("/healthz/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"OK")
 
     @mock.patch("backend.views.point.point_has_alerts")
     @mock.patch("backend.views.point.interop.get_point_forecast")
