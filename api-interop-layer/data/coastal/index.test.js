@@ -4,6 +4,7 @@ import sinon from "sinon";
 
 describe("coastal zone forecast", () => {
   let sandbox, getFromRedis, saveToRedis, request, getCoastalForecast;
+  let getDBConnection, dbConnection, Bundle;
   const forecastUrl = "/zones/forecast/ANZ531/forecast";
   const periods = [{ name: "Tonight", detailedForecast: "North winds." }];
   const forecast = {
@@ -14,13 +15,20 @@ describe("coastal zone forecast", () => {
     sandbox = sinon.createSandbox();
     getFromRedis = sandbox.stub();
     saveToRedis = sandbox.stub();
+    dbConnection = {
+      query: sandbox.stub(),
+    };
+    getDBConnection = () => dbConnection;
     request = sandbox.stub();
     await quibble.esm("../../redis.js", { getFromRedis, saveToRedis });
     await quibble.esm("../connectionPool.js", {}, {});
     await quibble.esm("../../util/request.js", {
       requestJSONWithHeaders: request,
     });
+    await quibble.esm("../db.js", {}, getDBConnection);
     ({ getCoastalForecast } = await import("./index.js"));
+
+    ({ Bundle } = await import("../bundles/BundleCache.js"));
   });
 
   beforeEach(() => {
@@ -101,5 +109,60 @@ describe("coastal zone forecast", () => {
         expect(err).to.equal(error);
       }
     }
+  });
+
+  describe("bundle tests", () => {
+    it("Immediately returns the bundled version, if a bundle is passed in", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getReference");
+      bundle.getReference.resolves(forecast);
+
+      const result = await getCoastalForecast("ANZ531", bundle);
+
+      // We should have never tried to save to cache
+      expect(saveToRedis.callCount).to.equal(0);
+
+      // We should never have made a network request
+      expect(request.callCount).to.equal(0);
+
+      expect(result).to.eql(forecast.properties);
+    });
+
+    it("makes the network request when the bundle is set to record", async () => {
+      const bundle = new Bundle("test");
+      bundle.shouldRecord = true;
+      sandbox.stub(bundle, "getReference");
+      bundle.getReference.resolves(forecast);
+      sandbox.stub(bundle, "recordBundleSource");
+
+      const result = await getCoastalForecast("ANZ531", bundle);
+
+      expect(request.callCount).to.equal(1);
+      expect(result).to.eql(forecast.properties);
+    });
+
+    it("doesn't attempt to pull cache if bundle is set to record", async () => {
+      const bundle = new Bundle("test");
+      bundle.shouldRecord = true;
+      sandbox.stub(bundle, "getReference");
+      sandbox.stub(bundle, "recordBundleSource");
+
+      const result = await getCoastalForecast("ANZ531", bundle);
+
+      expect(getFromRedis.callCount).to.equal(0);
+      expect(result).to.eql(forecast.properties);
+    });
+
+    it("doesn't attempt to fetch and return bundle data when the bundle is set to record mode", async () => {
+      const bundle = new Bundle("test");
+      bundle.shouldRecord = true;
+      sandbox.stub(bundle, "getReference");
+      sandbox.stub(bundle, "recordBundleSource");
+
+      const result = await getCoastalForecast("ANZ531", bundle);
+
+      expect(bundle.getReference.callCount).to.equal(0);
+      expect(result).to.eql(forecast.properties);
+    });
   });
 });

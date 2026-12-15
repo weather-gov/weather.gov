@@ -9,11 +9,18 @@ const coastalLogger = logger.child({ subsystem: "coastal-forecast" });
 // 1 hour
 export const DEFAULT_COASTAL_FORECAST_CACHE_TTL = 3600;
 
-export const getCoastalForecast = async (zoneId) => {
+export const getCoastalForecast = async (zoneId, bundle = null) => {
   const url = `/zones/forecast/${zoneId.toUpperCase()}/forecast`;
   try {
-    const cachedData = await getFromRedis(url);
-    if (cachedData) return cachedData;
+    if (bundle && bundle.shouldPlayback) {
+      const bundledData = await bundle.getReference(url);
+      return bundledData?.properties || {};
+    }
+
+    if (!bundle) {
+      const cachedData = await getFromRedis(url);
+      if (cachedData) return cachedData;
+    }
 
     const [data, headers] = await requestJSONWithHeaders(connectionPool, url);
 
@@ -48,6 +55,11 @@ export const getCoastalForecast = async (zoneId) => {
         DEFAULT_COASTAL_FORECAST_CACHE_TTL,
       );
       await saveToRedis(url, result, ttl);
+
+      // If the bundler is set to record, do so
+      if (bundle && bundle.shouldRecord) {
+        await bundle.recordBundleSource(url, "api", data);
+      }
     }
     return result;
   } catch (err) {

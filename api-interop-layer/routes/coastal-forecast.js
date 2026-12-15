@@ -1,4 +1,5 @@
 import { getCoastalForecast } from "../data/coastal/index.js";
+import { Bundle } from "../data/bundles/BundleCache.js";
 
 export const method = "GET";
 export const url = "/coastal/:zoneId/forecast";
@@ -10,11 +11,29 @@ export const schema = {
       zoneId: { type: "string", pattern: "^[A-Za-z]{2}[CcZz][0-9]{3}$" },
     },
   },
+  query: {
+    type: "object",
+    properties: {
+      bundle: {
+        type: "string",
+        pattern: "^[0-9A-Za-z]+$",
+      },
+      recording: {
+        type: "boolean",
+        default: false,
+      },
+    },
+  },
 };
 
 export const handler = async (request) => {
+  let bundle = null;
+  if (request.query?.bundle) {
+    bundle = new Bundle(request.query.bundle);
+    bundle.shouldRecord = request.query.recording || false;
+  }
   try {
-    const forecast = await getCoastalForecast(request.params.zoneId);
+    const forecast = await getCoastalForecast(request.params.zoneId, bundle);
     if (!forecast || forecast.error) {
       const error = forecast?.message ?? "Could not fetch coastal forecast";
       return {
