@@ -29,7 +29,7 @@
              aria-labelledby="analysis-tab-button"
              tabindex="0">
              {% if analysis_error %}
-               {% render_critical_component_error component_name="analysis" for_state=True %}
+               {% render_critical_component_error component_name="analysis" tab_type="state" %}
              {% else %}
           <div class="grid-container">
             <h2 class="font-sans-xl text-primary-darker margin-top-0 text-normal">

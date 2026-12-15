@@ -1635,6 +1635,9 @@ msgstr "Please wait a few moments and reload the page."
 msgid "error.500.state.message.01"
 msgstr "State-level data may be available on other tabs."
 
+msgid "error.500.zone.message.01"
+msgstr "Data for this zone may be available on other tabs."
+
 msgid "error.500.generic.message.p2.01"
 msgstr "You can always visit <a href='https://www.weather.gov' class='usa-link'>weather.gov</a> for the latest information."
 

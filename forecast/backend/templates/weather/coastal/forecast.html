@@ -20,7 +20,16 @@
 {% endblock %}
 {% block page_content %}
   <div class="height-full bg-base-lightest">
-    {% include 'weather/coastal/name.html' with zone_name=zone.name zone_id=zone_id %}
+    <div class="bg-primary-darker">
+      {% include 'weather/coastal/name.html' with zone_name=zone.name zone_id=zone_id %}
+      {% if alerts|length > 0 %}
+        <div class="padding-bottom-105">
+          <div class="grid-container margin-top-0">
+            {% include "weather/partials/marine-alert-summary.html" with alerts=alerts zone_id=zone_id %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
     <wx-tabbed-nav class="flex-1 display-flex flex-column position-relative flex-1" id="coastal-page-tabbed-nav">
     {% include "weather/coastal/tabs.html" with url_name=request.resolver_match.url_name %}
     <div class="padding-bottom-4">

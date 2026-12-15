@@ -25,6 +25,8 @@
       <p class="font-body-md margin-y-2">{{"error.500.generic.message.p1.01"|t}}</p>
       {% if for_state %}
         <p class="font-body-md margin-y-2">{{"error.500.state.message.01"|t}}</p>
+      {% elif for_zone %}
+        <p class="font-body-md margin-y-2">{{"error.500.zone.message.01"|t}}</p>
       {% endif %}
       <p class="font-body-md margin-y-2">{{"error.500.generic.message.p2.01"|t}}</p>
       {% if error_code %}
