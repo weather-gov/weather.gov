@@ -5,3 +5,4 @@
 
 import "../components/Tabs.js";
 import "./forecast-navigation.js";
+import "../components/coastalForecastMap.js";

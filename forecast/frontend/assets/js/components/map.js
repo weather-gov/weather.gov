@@ -17,7 +17,7 @@ const crossesAntimeridian = ({ coordinates }) => {
 };
 
 /** Move points east of the antimeridian west of -180 so the shape draws as one piece. */
-const shiftAntimeridian = (geometry) => {
+export const shiftAntimeridian = (geometry) => {
   const wrapPoint = (coord) => {
     let lng = coord[0];
     if (lng > 0) lng -= 360; // Shift Aleutians to -180...-190 range
@@ -220,4 +220,44 @@ export const addLocationMarker = (map, latlng, iconOptions = {}) => {
   // order. It's not interactive, so there's no reason it should be focusable.
   marker.getElement()?.setAttribute("aria-hidden", "true");
   return marker;
+};
+
+// Tip of the location_on glyph sits at y=22 of its 24 viewBox
+export const PIN_ICON = {
+  className: "wx-location-pin",
+  html: `<svg class="wx-location-pin__icon display-block width-full height-full"><use xlink:href="/public/images/uswds/sprite.svg#location_on"></use></svg>`,
+  iconSize: [36, 36],
+  iconAnchor: [18, 33],
+};
+
+/** Add a template locate button to the map's top right controls */
+export const addLocateControl = (map, element) => {
+  const L = window.L;
+
+  // Leaflet adopts the template button so locationSearch.js keeps its handler
+  if (element.querySelector("button")) {
+    L.DomEvent.disableClickPropagation(element);
+    const LocateControl = L.Control.extend({
+      options: { position: "topright" },
+      onAdd: () => element,
+    });
+    new LocateControl().addTo(map);
+  }
+};
+
+/** Draw a non-interactive selected zone outline, returns its layer group */
+export const addSelectedZoneOutline = (map, feature) => {
+  const L = window.L;
+
+  // White casing keeps the outline readable on any basemap
+  return L.featureGroup([
+    L.geoJSON(feature, {
+      interactive: false,
+      style: { className: "wx-coastal-zone--selected-casing", fill: false },
+    }),
+    L.geoJSON(feature, {
+      interactive: false,
+      style: { className: "wx-coastal-zone--selected", fill: false },
+    }),
+  ]).addTo(map);
 };

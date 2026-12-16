@@ -1,0 +1,10 @@
+{% comment %}
+-- Template purpose:
+--   Legend swatch drawn with the map's coastal zone path classes, pass zone_class for the variant
+-- Used by: partials/coastal-forecast-map.html
+{% endcomment %}
+<svg class="wx-coastal-zone-swatch display-block width-3 height-3 margin-top-105 margin-right-1"
+     viewBox="0 0 24 24"
+     aria-hidden="true">
+  <path class="wx-coastal-zone {{ zone_class }}" d="M1 1H23V23H1Z" />
+</svg>

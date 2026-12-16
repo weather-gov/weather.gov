@@ -1500,9 +1500,6 @@ msgstr "List view is not yet available."
 msgid "coastal.heading.coming.01"
 msgstr "Coastal zone forecast coming soon."
 
-msgid "coastal.map.coming.01"
-msgstr "Coastal area map coming soon."
-
 msgid "coastal.label.alerts.01"
 msgstr "Alerts"
 
@@ -1562,6 +1559,9 @@ msgstr "No forecast available for this zone."
 
 msgid "coastal.forecast.jump-links.01"
 msgstr "Jump To"
+
+msgid "coastal.forecast.map-nearby-zone.01"
+msgstr "Nearby Coastal Zones"
 
 msgid "coastal.heading.conditions.01"
 msgstr "Conditions"

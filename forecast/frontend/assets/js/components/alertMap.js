@@ -48,6 +48,7 @@ export const createAlertMap = ({
   expandTitle,
   collapseTitle,
   onExpandToggle,
+  outlineStyle = styles.outline,
 }) => {
   const L = window.L;
   const polylabel = window.polylabel;
@@ -219,7 +220,7 @@ export const createAlertMap = ({
   });
 
   // zoom to the outline (but do not draw it yet)
-  const outlineLayer = L.geoJSON(outline, { style: styles.outline });
+  const outlineLayer = L.geoJSON(outline, { style: outlineStyle });
   fitToLayer(map, outlineLayer);
   const outlineXYBounds = getXYBounds();
   const outlineZoom = map.getZoom();
@@ -393,5 +394,5 @@ export const createAlertMap = ({
     }
   });
 
-  return { map, highlightAlert, unhighlightAlert };
+  return { map, outlineLayer, highlightAlert, unhighlightAlert };
 };

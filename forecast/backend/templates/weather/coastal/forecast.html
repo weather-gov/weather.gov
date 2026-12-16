@@ -7,11 +7,27 @@
 {% block head_js %}
   {{ block.super }}
   {{ zone_shape|json_script:"coastal-zone-shape" }}
+  <script id="coastal-forecast-metadata" type="application/json">
+    {
+      "zone_id": "{{ zone_id|upper }}",
+      "trans": {
+        "map_zoom_out_title": "{{'coastal.alerts.map-zoomout.01' | t }}",
+        "map_zoom_in_title": "{{'coastal.alerts.map-zoomin.01' | t }}",
+        "map_expand_title": "{{'coastal.index.map-expand.01' | t }}",
+        "map_collapse_title": "{{'coastal.index.map-collapse.01' | t }}",
+        "map_card_link": "{{'coastal.index.map-card-link.01' | t }}",
+        "map_your_location": "{{'coastal.index.map-your-location.01' | t }}"
+      }
+    }
+  </script>
 {% endblock %}
 {% block page_end_js %}
   <script type="module" src="{% static 'js/coastal/forecast.html.js' %}"></script>
+  {% include "weather/scripts/leaflet.html" %}
+  {% include "weather/scripts/geobuf.html" %}
 {% endblock %}
 {% block page_head_css %}
+  {% include "weather/scripts/leaflet-css.html" %}
   <!-- Prefetch for other tab pages -->
   <link rel="prefetch" href="{% url 'coastal_alerts' zone_id=zone_id %}" />
   <link rel="prefetch" href="{% url 'coastal_forecast' zone_id=zone_id %}" />
@@ -37,7 +53,11 @@
         <div class="grid-row">
           <div class="grid-col-12 padding-left-2 desktop:padding-left-0">
             <h2 class="text-normal text-primary-darker margin-bottom-2">{{"coastal.heading.forecast-area.01"|t}}</h2>
-            <p class="text-normal text-primary-darker margin-bottom-2">{{"coastal.map.coming.01"|t}}</p>
+          </div>
+        </div>
+        <div class="grid-row">
+          <div class="grid-col-12 padding-x-2 desktop:padding-x-0">
+            {% include 'weather/partials/coastal-forecast-map.html' with levels=data.alert_levels %}
           </div>
         </div>
         <div class="grid-row">
@@ -58,9 +78,9 @@
               </div>
             {% endif %}
             {% if forecast_error %}
-            <div class="padding-x-0 tablet:padding-x-2 tablet-lg:padding-x-0">
-              {% render_non_critical_error_component component_name="forecast" %}
-            </div>
+              <div class="padding-x-0 tablet:padding-x-2 tablet-lg:padding-x-0">
+                {% render_non_critical_error_component component_name="forecast" %}
+              </div>
             {% elif periods|length > 0 %}
               <div id="coastal-forecast-periods"
                    class="tablet:padding-x-2 tablet-lg:padding-x-0">
