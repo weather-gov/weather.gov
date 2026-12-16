@@ -144,6 +144,8 @@ def coastal_forecast(request, zone_id):
             "alerts_error": alerts.get("metadata", {}).get("error", False),
             "zone_id": zone_id,
             "zone": zone,
+            "zone_shape": json.loads(zone.shape.geojson),
+            "data": {"alert_levels": []},
             "synopsis": None,
             "periods": periods,
             "forecast_error": forecast_error,

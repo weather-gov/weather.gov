@@ -1,0 +1,20 @@
+{% comment %}
+-- Template purpose:
+--   Hidden coastal zone card with the zone name and a forecast link, filled in and shown by the map JS
+-- Used by: partials/coastal-index-map.html, partials/coastal-forecast-map.html
+{% endcomment %}
+<div class="wx-coastal-index-map-card display-none bg-white radius-md padding-2"
+     aria-live="polite">
+  <div class="display-flex flex-align-start flex-justify">
+    <p class="wx-coastal-index-map-card__name margin-0 margin-right-1 text-bold line-height-sans-3"></p>
+    <button type="button"
+            class="wx-coastal-index-map-card__close usa-button usa-button--unstyled width-auto padding-0">
+      <img src="{% static 'images/uswds/usa-icons/close.svg' %}"
+           class="display-block width-3 height-3"
+           role="img"
+           alt="{{ 'coastal.index.map-card-close.01'|t }}" />
+    </button>
+  </div>
+  <a class="wx-coastal-index-map-card__link usa-link display-inline-block margin-top-1"
+     href=""></a>
+</div>
