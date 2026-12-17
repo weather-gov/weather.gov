@@ -45,6 +45,34 @@ class TestCoastalViews(TestCase):
         response = self.client.get(reverse("coastal_index"))
         self.assertTemplateUsed(response, "weather/coastal/index.html")
 
+    @mock.patch("backend.views.coastal._get_coastal_alerts")
+    def test_overview_redirects_to_alerts_when_alerts_exist(self, mock_get_alerts):
+        """Redirect to the alerts tab when the coastal zone has alerts."""
+        mock_get_alerts.return_value = {"items": [{"event": "Gale Warning"}], "highestLevel": "warning"}
+
+        response = self.client.get(reverse("coastal_overview", kwargs={"zone_id": "AMZ999"}))
+
+        self.assertRedirects(
+            response,
+            reverse("coastal_alerts", kwargs={"zone_id": "AMZ999"}),
+            fetch_redirect_response=False,
+        )
+        mock_get_alerts.assert_called_once_with("AMZ999", {})
+
+    @mock.patch("backend.views.coastal._get_coastal_alerts")
+    def test_overview_redirects_to_forecast_when_no_alerts(self, mock_get_alerts):
+        """Redirect to the forecast tab when the coastal zone has no alerts."""
+        mock_get_alerts.return_value = {"items": [], "highestLevel": None}
+
+        response = self.client.get(reverse("coastal_overview", kwargs={"zone_id": "AMZ999"}))
+
+        self.assertRedirects(
+            response,
+            reverse("coastal_forecast", kwargs={"zone_id": "AMZ999"}),
+            fetch_redirect_response=False,
+        )
+        mock_get_alerts.assert_called_once_with("AMZ999", {})
+
     def test_alerts(self):
         """Test the alerts page."""
         response = self.client.get(reverse("coastal_alerts", kwargs={"zone_id": "AMZ999"}))

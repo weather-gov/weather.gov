@@ -45,7 +45,7 @@ urlpatterns = [
     path("forecast/marine/", RedirectView.as_view(url="coastal")),
     # Marine Coastal pages
     path("forecast/marine/coastal/", coastal.index, name="coastal_index"),
-    path("forecast/marine/coastal/<zoneid:zone_id>/", coastal.coastal_alerts, name="coastal_overview"),
+    path("forecast/marine/coastal/<zoneid:zone_id>/", coastal.coastal_overview, name="coastal_overview"),
     path("forecast/marine/coastal/<zoneid:zone_id>/alerts/", coastal.coastal_alerts, name="coastal_alerts"),
     path("forecast/marine/coastal/<zoneid:zone_id>/overview/", coastal.coastal_forecast, name="coastal_forecast"),
     path("forecast/marine/coastal/<zoneid:zone_id>/conditions/", coastal.coastal_conditions, name="coastal_conditions"),

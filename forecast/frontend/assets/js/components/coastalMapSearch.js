@@ -5,7 +5,7 @@ import { PIN_ICON, addLocationMarker } from "./map.js";
 const URL_LAT_LON = /\/(-?[\d.]+)\/(-?[\d.]+)\/?$/;
 
 const ZONE_CODE = /^[A-Z]{2,3}\d{0,3}$/;
-const ZONE_URL = /\/coastal\/(\w+)\/overview\/$/;
+const ZONE_URL = /\/coastal\/(\w+)\/$/;
 const MAX_ZONE_RESULTS = 8;
 
 /** Wire the coastal map search bar to place a pin and select zones */
@@ -95,7 +95,7 @@ export const setupCoastalMapSearch = (map, trans) => {
         zoneHeading,
         matches.map(({ properties: { id, name } }) => ({
           text: `${id}: ${name}`,
-          url: `/forecast/marine/coastal/${id}/overview/`,
+          url: `/forecast/marine/coastal/${id}/`,
         })),
       );
       zoneHeading.classList.toggle("hidden", !matches.length);
