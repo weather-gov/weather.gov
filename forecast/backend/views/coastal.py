@@ -2,7 +2,8 @@ import json
 import logging
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import cache_control
 
 from backend import interop
@@ -56,6 +57,38 @@ def index(request):
     coastal_zones = WeatherZone.objects.defer("shape").filter(type__exact="marine:coastal")
 
     return render(request, "weather/coastal/index.html", {"coastal_zones": coastal_zones})
+
+@cache_control(max_age=120, smax_age=120, public=True)
+def coastal_overview(_, zone_id):
+    """Render the coastal zone alert or forecast page."""
+    zone_info = interop.get_zone_info(zone_id)
+    alerts = _get_coastal_alerts(zone_id, zone_info)
+
+    # TODO: Add a check for nearby zones here as well.
+    # We hide the tab if there are no alerts for the selected zone AND nearby zones
+    # If we get alerts for either the selected zone or nearby zones, we show the alerts tab
+
+    # If there are alerts for this zone, redirect to the alerts
+    # tab page
+    if len(alerts["items"]) > 0:
+        return redirect(
+            reverse(
+                "coastal_alerts",
+                kwargs={
+                    "zone_id": zone_id,
+                },
+            )
+        )
+
+    # Otherwise, we redirect to the forecast tab
+    return redirect(
+        reverse(
+            "coastal_forecast",
+            kwargs={
+                "zone_id": zone_id,
+            },
+        )
+    )
 
 
 @cache_control(max_age=120, smax_age=120, public=True)

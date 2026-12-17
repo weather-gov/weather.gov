@@ -12,12 +12,14 @@
          id="coastal-page-tabs"
          class="tab-buttons display-flex flex-row top-4 grid-col-12"
          aria-labelledby="tablist-label">
+      {% if alerts and alerts|length > 0 %}
       <a id="alerts-tab-button"
          href="{% url 'coastal_alerts' zone_id %}"
          class="tab-button"
          {% if url_name == "coastal_overview" %}data-selected{% endif %}
          {% if url_name == "coastal_alerts" %}data-selected{% endif %}
          data-tab-name="alerts">{{ "coastal.label.alerts.01" | t }}</a>
+      {% endif %}
       <a id="forecast-tab-button"
          href="{% url 'coastal_forecast' zone_id %}"
          class="tab-button"

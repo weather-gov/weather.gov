@@ -102,7 +102,7 @@ const setupCoastalForecastMap = async () => {
       moveSelection(feature);
 
       cardName.textContent = feature.properties.name;
-      cardLink.href = `/forecast/marine/coastal/${feature.properties.id}/overview/`;
+      cardLink.href = `/forecast/marine/coastal/${feature.properties.id}/`;
       card.classList.remove("display-none");
 
       // Card height varies with name length, measure it after it opens
