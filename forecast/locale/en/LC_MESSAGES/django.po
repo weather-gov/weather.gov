@@ -131,6 +131,9 @@ msgstr "Including these cities"
 msgid "alerts.text.issued-by.01"
 msgstr "Issued by {sender}"
 
+msgid "area-resources.links.state-link.01"
+msgstr "{state_name} Overview"
+
 msgid "backend.banner.under-development.01"
 msgstr "Under development"
 
@@ -1574,6 +1577,18 @@ msgstr "Nearby Coastal Zones"
 
 msgid "coastal.heading.conditions.01"
 msgstr "Conditions"
+
+msgid "coastal.area-resources.coastal-waters-forecast.01"
+msgstr "Coastal Waters Forecast"
+
+msgid "coastal.area-resources.surf-forecast.01"
+msgstr "Surf Forecast"
+
+msgid "coastal.area-resources.coastal-flooding.01"
+msgstr "Coastal Flooding"
+
+msgid "coastal.area-resources.buoy-center.01"
+msgstr "National Data Buoy Center"
 
 msgid "error.non-critical.01"
 msgstr "There was an error loading {component}. Please wait a moment and try refreshing the page."
