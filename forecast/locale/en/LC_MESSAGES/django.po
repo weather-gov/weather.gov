@@ -1497,6 +1497,15 @@ msgstr "Your location"
 msgid "coastal.heading.index-list-coming.01"
 msgstr "List view is not yet available."
 
+msgid "coastal.label.index-list-state-filter.01"
+msgstr "Filter by State"
+
+msgid "coastal.aria.index-clear-state-input.01"
+msgstr "Clear the input box"
+
+msgid "coastal.aria.index-toggle-state-input.01"
+msgstr "Toggle the dropdown list"
+
 msgid "coastal.heading.coming.01"
 msgstr "Coastal zone forecast coming soon."
 

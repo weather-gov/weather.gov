@@ -26,6 +26,7 @@ class WeatherZone(models.Model):
     type = models.TextField(null=True)
     wfo = models.CharField(max_length=3, null=True)
     name = models.CharField(max_length=254, null=True)
+    border_states = models.ManyToManyField("WeatherStates", related_name="border_marine_zones")
 
     class Meta:  # noqa: D106
         db_table = "weathergov_geo_zones"
@@ -108,9 +109,7 @@ class WeatherStates(models.Model):
             "VI": "spatial.county-like.name.island",
         }
 
-        base_key = subdivision_mapping.get(
-            self.state, "spatial.county-like.name.county"
-        )
+        base_key = subdivision_mapping.get(self.state, "spatial.county-like.name.county")
         full_key = f"{base_key}.{suffix}"
 
         return _(full_key)
@@ -149,9 +148,7 @@ class WeatherCounties(models.Model):
     """Represents a county, borough, parish, or US Census Area."""
 
     st = models.CharField(max_length=2, null=True)
-    state = models.ForeignKey(
-        WeatherStates, related_name="counties", null=True, on_delete=models.SET_NULL
-    )
+    state = models.ForeignKey(WeatherStates, related_name="counties", null=True, on_delete=models.SET_NULL)
     countyname = models.TextField(null=True)
     countyfips = models.CharField(max_length=5, unique=True, db_index=True)
     timezone = models.TextField(null=True)

@@ -4,5 +4,47 @@
 -- Used by: backend.templatetags.weather_partials.coastal_index_list
 {% endcomment %}
 <div id="coastal-toggle-panel-list" aria-labelledby="coastal-toggle-list" data-tabpanel-selected="false" role="tabpanel">
-    <div class="padding-y-3">{{ "coastal.heading.index-list-coming.01" | t }}</div>
+    <wx-coastal-index-list-filter target="coastal-index-list-filter-results">
+    <div class="grid-row flex-align-center flex-justify grid-gap-lg margin-top-4">
+        <div class="grid-col-12 margin-bottom-3 tablet:grid-col-6 tablet:margin-bottom-0">
+            <label for="coastal-state-filter-combobox--search-input">{{ "coastal.label.index-list-state-filter.01" | t}}</label>
+            <wx-combobox tabindex="0" class="margin-top-1 display-block" id="coastal-state-filter-combobox">
+                <input type="text" name="coastal-state-filter-input" id="coastal-state-filter-input" class="usa-input" slot="input" />
+                <button type="button" slot="clear-button" aria-label='{{ "coastal.aria.index-clear-state-input.01" | t}}'></button>
+                <button type="button" slot="toggle-button" aria-label='{{ "coastal.aria.index-toggle-state-input.01" | t}}'></button>
+                <wx-filterable-listbox slot="popup" id="coastal-state-filter-listbox" role="listbox">
+                    {% for state in border_states %}<li role="option" id="{{ state.state }}">{{ state.name }}</li>{% endfor %}
+                </wx-filterable-listbox>
+            </wx-combobox>
+        </div>
+    </div>
+    <section class="grid-row" id="coastal-index-list-filter-results">
+        <div class="grid-col-12">
+            {% for state in border_states%}
+            <div id="{{ state.state }}"
+            data-state-abbrev="{{ state.state }}"
+            data-state-name="{{ state.name }}"
+            data-filter-by="state"
+            class="use-columns margin-bottom-3">
+                <hr class="width-full height-2px bg-primary-darker border-0 margin-top-4 margin-bottom-4" />
+                <h2 class="font-sans-lg text-normal text-primary-darker margin-y-0">{{ state.name }}</h2>
+                <ul class="usa-list coastal-zone-list padding-bottom-1 padding-left-0">
+                    {% for zone in state.coastal_zones %}
+                        <li data-zone-code="{{ zone.zone_code }}"
+                            data-zone-name="{{ zone.name }}"
+                            data-filter-by="zone"
+                            class="margin-bottom-205">
+                            <a class="usa-link font-sans-sm text-normal"
+                                href="{% url "coastal_overview" zone_id=zone.zone_code%}">
+                                {{ zone.name }} ({{ zone.zone_code }})
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    </wx-coastal-index-list-filter>
 </div>
+    

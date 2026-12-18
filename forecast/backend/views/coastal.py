@@ -2,6 +2,7 @@ import json
 import logging
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import cache_control
@@ -9,7 +10,7 @@ from django.views.decorators.cache import cache_control
 from backend import interop
 from backend.util import sort_alert_key
 from backend.util.alert import set_timing
-from spatial.models import WeatherAlertsCache, WeatherZone
+from spatial.models import WeatherAlertsCache, WeatherStates, WeatherZone
 
 logger = logging.getLogger(__name__)
 
@@ -54,9 +55,19 @@ def _get_coastal_alerts(zone_id, zone_info):
 @cache_control(public=True, max_age=3600)
 def index(request):
     """Render the coastal search index page."""
-    coastal_zones = WeatherZone.objects.defer("shape").filter(type__exact="marine:coastal")
+    coastal_zones = WeatherZone.objects.defer("shape").filter(type__exact="marine:coastal").order_by("name")
 
-    return render(request, "weather/coastal/index.html", {"coastal_zones": coastal_zones})
+    border_states = (
+        WeatherStates.objects.defer("shape")
+        .prefetch_related(Prefetch("border_marine_zones", queryset=coastal_zones, to_attr="coastal_zones"))
+        .filter(border_marine_zones__isnull=False)
+        .distinct()
+        .order_by("name")
+    )
+
+    return render(
+        request, "weather/coastal/index.html", {"coastal_zones": coastal_zones, "border_states": border_states}
+    )
 
 @cache_control(max_age=120, smax_age=120, public=True)
 def coastal_overview(_, zone_id):

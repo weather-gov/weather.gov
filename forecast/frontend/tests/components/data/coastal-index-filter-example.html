@@ -1,0 +1,63 @@
+<!-- Move the combobox out of the filter to mitigate an issue with how
+     jsdom initializes custom components. It appears to do so top-down
+     rather than bottom-up, so if we nest this inside the filter element,
+     the filter will attempt to interact with the combobox and listbox
+     before they are constructed and connected. -->
+<wx-combobox id="coastal-state-filter-combobox">
+  <input type="text" name="coastal-state-filter-input" id="coastal-state-filter-input" class="usa-input" slot="input" />
+  <button type="button" slot="clear-button"></button>
+  <button type="button" slot="toggle-button"></button>
+  <wx-filterable-listbox slot="popup" id="coastal-state-filter-listbox" role="listbox">
+    <li role="option" id="NC">North Carolina</li>
+    <li role="option" id="PA">Pennsylvania</li>
+    <li role="option" id="SC">South Carolina</li>
+  </wx-filterable-listbox>
+</wx-combobox>
+
+<wx-coastal-index-list-filter target="coastal-index-list-filter-results">
+  <section id="coastal-index-list-filter-results">    
+    <!-- Example State: North Carolina -->
+    <div data-state-abbrev="NC" data-state-name="North Carolina" data-filter-by="state">
+      <li data-zone-code="AMZ340" data-filter-by="zone">
+        Sandy Ridge (AMZ340)
+      </li>
+      <li data-zone-code="AMZ360" data-filter-by="zone">
+        Odom East (AMZ360)
+      </li>
+      <li data-zone-code="AMZ382" data-filter-by="zone">
+        Catantwa Tarboro (AMZ382)
+      </li>
+    </div>
+    <!-- End North Carolina -->
+    
+    <!-- Example State: Pennsylvania -->
+    <div data-state-abbrev="PA" data-state-name="Pennsylvania" data-filter-by="state">
+      <li data-zone-code="ANZ430" data-filter-by="zone">
+        Jersey to Philly (ANZ430)
+      </li>
+      <li data-zone-code="ANZ453" data-filter-by="zone">
+        D.C. to Maryland (ANZ453)
+      </li>
+      <li data-zone-code="ANZ482" data-filter-by="zone">
+        Houston to Dallas (ANZ482)
+      </li>
+    </div>
+    <!-- End Pennsylvania -->
+
+    <!-- Example State: South Carolina -->
+    <div data-state-abbrev="SC" data-state-name="South Carolina" data-filter-by="state">
+      <ul>
+        <li data-zone-code="AMZ384" data-filter-by="zone">
+          Bitty Hooks (AMZ384)
+        </li>
+        <li data-zone-code="AMZ364" data-filter-by="zone">
+          Cape Town (AMZ364)
+        </li>
+        <li data-zone-code="AMZ380" data-filter-by="zone">
+          Bay Area (AMZ380)
+        </li>
+      </ul>
+    </div>
+    <!-- End South Carolina -->
+  </section>
+</wx-coastal-index-list-filter>

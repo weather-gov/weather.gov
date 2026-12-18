@@ -1,0 +1,33 @@
+@use "uswds-core" as *;
+@forward "uswds-theme";
+@forward "uswds";
+
+.coastal-zone-list {
+  list-style-type: none;
+}
+
+@include at-media("tablet") {
+  .use-columns {
+    .coastal-zone-list {
+      columns: 2;
+
+      li {
+        margin-right: units(2);
+        break-inside: avoid;
+      }
+    }
+  }
+}
+
+@include at-media("desktop") {
+  .use-columns {
+    .coastal-zone-list {
+      columns: 3;
+
+      li {
+        margin-right: units(2);
+        break-inside: avoid;
+      }
+    }
+  }
+}
