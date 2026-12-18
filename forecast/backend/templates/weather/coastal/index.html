@@ -54,7 +54,7 @@
               aria-selected="false">{{ "coastal.label.index-toggle-list.01" | t }}</button>
         </div>
       </wx-tabs>
-    {% coastal_index_map %}
-    {% coastal_index_list %}
+    {% include 'weather/partials/coastal-index-map.html' %}
+    {% include 'weather/partials/coastal-index-list.html' with border_states=border_states%}
   </div>
 {% endblock %}

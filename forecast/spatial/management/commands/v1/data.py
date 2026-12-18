@@ -3,7 +3,7 @@ import logging
 import re
 
 from django.contrib.gis.geos import GEOSGeometry
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import Count, Min
 from tqdm import tqdm
 
@@ -83,9 +83,9 @@ def __load_from_shapefile(  # noqa: PLR0913
                         shape=ST_Union(
                             shape,
                             ST_GeomFromGeoJSON(%s))
-                        WHERE {where}""" # noqa: S608
+                        WHERE {where}"""  # noqa: S608
 
-                cursor.execute(query, [geometry] + parameters) # nosemgrep
+                cursor.execute(query, [geometry] + parameters)  # nosemgrep
                 cursor.close()
             else:
                 callback_create_model(feature)
@@ -300,6 +300,49 @@ def load_counties(force=False):
     WeatherStates.objects.bulk_update(states_to_update, ["county_count", "timezone"])
 
 
+def __join_marine_zones_to_border_states():
+    """Join marine zones (currently only coastal) with bordering states within radius."""
+    border_radius_meters = 1852 * 25  # 25 nautical miles
+    simplification_tolerance = 0.005
+
+    # Gather the through table and necessary columns
+    through_tbl = WeatherZone.border_states.through
+    through_table = through_tbl._meta.db_table
+    zone_column = through_tbl._meta.get_field("weatherzone").column
+    state_column = through_tbl._meta.get_field("weatherstates").column
+
+    logger.info("clearing existing coastal marine zone border states")
+    through_tbl.objects.filter(weatherzone__type="marine:coastal").delete()
+    logger.info("loading coastal marine zone border states")
+
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute(
+            f"""
+            INSERT INTO {through_table} ({zone_column}, {state_column})
+            WITH zones AS MATERIALIZED (
+                SELECT id,
+                    ST_Buffer(ST_SimplifyPreserveTopology(shape, %s)::geography, %s)::geometry AS geog
+                FROM weathergov_geo_zones
+                WHERE type = 'marine:coastal'
+            ),
+            states AS MATERIALIZED (
+                SELECT id,
+                    ST_Subdivide(ST_MakeValid(ST_SimplifyPreserveTopology(ST_MakeValid(shape), %s)), 128) AS geog
+                FROM weathergov_geo_states
+            )
+            SELECT z.id, s.id
+            FROM zones z
+            JOIN states s
+              ON ST_Intersects(z.geog, s.geog)
+            ON CONFLICT DO NOTHING
+            """,  # noqa: S608,
+            [simplification_tolerance, border_radius_meters, simplification_tolerance],
+        )
+        links_created = cursor.rowcount
+
+    logger.info("loaded %s marine zone border states entities", links_created)
+
+
 def load_zones(force=False):
     """Load zone data."""
     if WeatherZone.objects.count() and not force:
@@ -371,6 +414,8 @@ def load_zones(force=False):
             callback_get_unique_query=getquery,
             callback_create_model=create_model,
         )
+
+    __join_marine_zones_to_border_states()
 
 
 def __is_invalid_place(place):

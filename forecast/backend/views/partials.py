@@ -171,6 +171,22 @@ def wx_select_state_counties(_request, state_fips):
         },
     )
 
+def wx_select_state_coastal_zones(_request, state_fips):
+    """Respond with a list of coastal marine zones for combo-box item in JSON."""
+    results = []
+    for zone in WeatherZone.objects.filter(border_states__fips=state_fips).order_by("name"):
+        results.append(
+            {
+                "text": zone.name,
+                "value": zone.id.rsplit("/", 1)[-1]
+            },
+        )
+    return JsonResponse({
+        "stateFips": state_fips,
+        "state": zone.border_states.state,
+        "items": results,
+    })
+
 
 @require_POST
 @csrf_exempt
