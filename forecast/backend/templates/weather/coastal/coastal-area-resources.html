@@ -1,0 +1,75 @@
+{% comment %}
+-- Coastal Zone Related Area Resources
+--
+-- This appears at the bottom of the coastal tabs and consolidates
+-- links to information about the zone's area, including the local WFO, 
+-- and relevant county and state links.
+-- Used by: coastal/alerts.html + forecast.html + conditions.html
+{% endcomment %}
+<div class="bg-primary-lightest margin-top-0 margin-bottom-0 padding-bottom-3 border-top-05 border-primary-light area-information-section">
+  <div class="grid-container">
+    <div class="margin-top-1">
+      <h2 class="text-normal text-primary-darker margin-top-3 margin-bottom-2">
+        <span class="margin-right-0 mobile-lg:margin-right-2 desktop:margin-right-0">
+          {% trans "forecast.heading.area-information.01" %}
+        </span>
+      </h2>
+      <div class="grid-row margin-bottom-3">
+        <ul class="font-body-md usa-list usa-list--unstyled grid-col-12 area-information-links--marine">
+          <li>
+            <a class="usa-link line-height-sans-4"
+               href="https://forecast.weather.gov/MapClick.php?zoneid={{ zone_id }}">
+            {% trans "coastal.area-resources.coastal-waters-forecast.01" %}</a>
+          </li>
+          {% comment %} 
+            Not every WFO produces a surf forecast and the link varies depending on the office.
+            We check the WFO against a list of offices that produce surf forecasts, 
+            generate the link in the view and pass it as `surf_forecast_url` to the template.
+          {% endcomment %}
+          {% if surf_forecast_url %}
+            <li>
+              <a class="usa-link line-height-sans-4" href="{{ surf_forecast_url }}">{% trans "coastal.area-resources.surf-forecast.01" %}</a>
+            </li>
+          {% endif %}
+          <!-- TODO: Remove check once coastal flooding hazard page is published. -->
+          {% comment %} 
+            This will go to the coastal flooding hazard page once published. 
+            But since it's not yet published, it's wrapped in an {% if hazard_url %} check.
+            which for now will always return false. Once the hazard page is published, we can 
+            remove the check.
+          {% endcomment %}
+          {% if hazard_url %}
+            <li>
+              <a class="usa-link line-height-sans-4"
+                 href="https://beta.weather.gov/prepare/hazard-guides/coastal-flooding">
+              {% trans "coastal.area-resources.coastal-flooding.01" %}</a>
+            </li>
+          {% endif %}
+          <li>
+            <a class="usa-link line-height-sans-4" href="https://www.ndbc.noaa.gov/">{% trans "coastal.area-resources.buoy-center.01" %}</a>
+          </li>
+          {% if wfo %}
+            {# AFD Link #}
+            <li>
+              <a class="usa-link line-height-sans-4"
+                 href="{% url 'afd_by_office' wfo=wfo.code %}">{% trans "forecast.link.area-forecast-discussion.01" %}</a>
+            </li>
+            <li>
+              {# Office Link #}
+              <a class="usa-link line-height-sans-4"
+                 href="{% url 'office' wfo=wfo.code %}">{% trans_with_args "forecast.area-information.wfo-label.01" wfo_name=wfo.name %}</a>
+            </li>
+          {% endif %}
+          {% if border_states %}
+            {% for state in border_states %}
+              <li>
+                <a class="usa-link line-height-sans-4"
+                    href="{% url 'state_overview' state=state %}">{% trans_with_args "area-resources.links.state-link.01" state_name=state.name %}</a>
+              </li>
+            {% endfor %}
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>

@@ -7,6 +7,7 @@ from django.urls import reverse
 from freezegun import freeze_time
 
 import spatial.models as spatial
+from backend.models import WFO, Region
 from backend.views.coastal import _get_coastal_alerts
 
 
@@ -21,13 +22,19 @@ class TestCoastalViews(TestCase):
         self.mock_forecast = forecast_patcher.start()
         self.addCleanup(zone_info_patcher.stop)
         self.addCleanup(forecast_patcher.stop)
+        region = Region.objects.create(name="Test Region")
+        self.wfo = WFO.objects.create(
+            name="Yondertown",
+            code="YND",
+            region=region,
+        )
         self.zone_ar = spatial.WeatherZone.objects.create(
             id="https://api.weather.gov/zones/forecast/AMZ999",
             zone_code="AMZ999",
             state=None,
             shape=GEOSGeometry("POLYGON((3 7, 7 7, 7 3, 3 3, 3 7))"),
             type="marine:coastal",
-            wfo="MHX",
+            wfo="YND",
             name="Alligator River Test",
         )
         self.zone_ar = spatial.WeatherZone.objects.create(
@@ -36,7 +43,7 @@ class TestCoastalViews(TestCase):
             state="AK",
             shape=GEOSGeometry("POLYGON((3 7, 7 7, 7 3, 3 3, 3 7))"),
             type="public",
-            wfo="AFC",
+            wfo="YND",
             name="Lake Iliamna / Nila Vena / Nanvarpak Test",
         )
 
@@ -82,6 +89,43 @@ class TestCoastalViews(TestCase):
         self.assertEqual(response.context["data"]["alert_levels"], [])
         self.assertEqual(response.context["zone_shape"]["type"], "Polygon")
         self.assertEqual(response.status_code, 200)
+
+    def test_surf_forecast_link_for_mapped_and_unmapped_offices(self):
+        """Only mapped office codes produce a surf forecast link."""
+        WFO.objects.filter(code__in=["MHX", "GYX", "GUM", "AFC"]).delete()
+        zone = spatial.WeatherZone.objects.get(id__endswith="AMZ999")
+        cases = (
+            ("mhx", "site=MHX&issuedby=MHX"),
+            ("GYX", "site=CAR&issuedby=GYX"),
+            ("GUM", "site=GUM&issuedby=MY"),
+            ("PQE", "site=GUM&issuedby=MY"),
+            ("AFC", None),
+            (None, None),
+            ("", None),
+        )
+        for office_code, query in cases:
+            with self.subTest(office_code=office_code):
+                zone.wfo = office_code
+                zone.save(update_fields=["wfo"])
+                response = self.client.get(reverse("coastal_alerts", kwargs={"zone_id": "AMZ999"}))
+                self.assertEqual(response.status_code, 200)
+                if query:
+                    url = f"https://forecast.weather.gov/product.php?{query}&product=SRF"
+                    self.assertEqual(response.context["surf_forecast_url"], url)
+                    self.assertContains(response, f'href="{url.replace("&", "&amp;")}"')
+                    self.assertContains(response, ">Surf Forecast</a>")
+                else:
+                    self.assertIsNone(response.context["surf_forecast_url"])
+                    self.assertNotContains(response, ">Surf Forecast</a>")
+                self.assertIsNone(response.context["wfo"])
+
+    def test_area_resources_use_wfo_object(self):
+        """Render office links from the WFO record, not the zone's string code."""
+        response = self.client.get(reverse("coastal_alerts", kwargs={"zone_id": "AMZ999"}))
+        self.assertEqual(response.context["wfo"], self.wfo)
+        self.assertContains(response, reverse("office", kwargs={"wfo": "YND"}))
+        self.assertContains(response, reverse("afd_by_office", kwargs={"wfo": "YND"}))
+        self.assertContains(response, self.wfo.name)
 
     @freeze_time("2024-09-01T13:00:00Z")
     @mock.patch("backend.views.coastal.interop.get_zone_info")
@@ -174,7 +218,7 @@ class TestCoastalViews(TestCase):
         self.assertEqual(response.context["periods"], periods)
         self.assertContains(response, "North winds.")
         self.assertFalse(response.context["forecast_error"])
-        self.assertEqual(response.context["wfo"], ["LWX"])
+        self.assertEqual(response.context["wfo"], self.wfo)
         self.assertFalse(response.context["zone_metadata_error"])
 
     def test_conditions(self):
@@ -182,6 +226,7 @@ class TestCoastalViews(TestCase):
         response = self.client.get(reverse("coastal_conditions", kwargs={"zone_id": "AMZ999"}))
         self.assertTemplateUsed(response, "weather/coastal/conditions.html")
         self.assertEqual(response.context["zone_id"], "AMZ999")
+        self.assertEqual(response.context["wfo"], self.wfo)
         self.assertEqual(response.status_code, 200)
 
     @freeze_time("2024-09-01T13:00:00Z")

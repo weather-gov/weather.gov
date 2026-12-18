@@ -8,13 +8,65 @@ from django.urls import reverse
 from django.views.decorators.cache import cache_control
 
 from backend import interop
+from backend.models import WFO
 from backend.util import sort_alert_key
 from backend.util.alert import set_timing
 from spatial.models import WeatherAlertsCache, WeatherStates, WeatherZone
 
 logger = logging.getLogger(__name__)
 
+# This is super clunky, but necessary to map WFO codes to their surf forecast URLs
+# since A) not every WFO issues them and B) it's not always a 1:1 WFO match
+SURF_FORECAST_URL_MAP = {
+    "MOB": "site=MOB&issuedby=MOB",
+    "JAX": "site=JAX&issuedby=JAX",
+    "MLB": "site=MLB&issuedby=MLB",
+    "MFL": "site=MFL&issuedby=MFL",
+    "TAE": "site=TAE&issuedby=TAE",
+    "TBW": "site=TBW&issuedby=TBW",
+    "BOX": "site=BOX&issuedby=BOX",
+    "CAR": "site=CAR&issuedby=CAR",
+    "GYX": "site=CAR&issuedby=GYX",
+    "MHX": "site=MHX&issuedby=MHX",
+    "ILM": "site=ILM&issuedby=ILM",
+    "OKX": "site=OKX&issuedby=OKX",
+    "PHI": "site=PHI&issuedby=PHI",
+    "SJU": "site=SJU&issuedby=SJU",
+    "CHS": "site=CHS&issuedby=CHS",
+    "BRO": "site=BRO&issuedby=BRO",
+    "CRP": "site=CRP&issuedby=CRP",
+    "AKQ": "site=AKQ&issuedby=AKQ",
+    "EKA": "site=EKA&issuedby=EKA",
+    "LOX": "site=LOX&issuedby=LOX",
+    "MTR": "site=MTR&issuedby=MTR",
+    "SGX": "site=SGX&issuedby=SGX",
+    "MFR": "site=MFR&issuedby=MFR",
+    "PQR": "site=PQR&issuedby=PQR",
+    "GUM": "site=GUM&issuedby=MY",
+    "HFO": "site=HFO&issuedby=HFO",
+    "LOT": "site=LOT&issuedby=LOT",
+    "IWX": "site=IWX&issuedby=IWX",
+    "DTX": "site=DTX&issuedby=DTX",
+    "APX": "site=APX&issuedby=APX",
+    "GRR": "site=GRR&issuedby=GRR",
+    "MQT": "site=MQT&issuedby=MQT",
+    "DLH": "site=DLH&issuedby=DLH",
+    "BUF": "site=BUF&issuedby=BUF",
+    "CLE": "site=CLE&issuedby=CLE",
+    "GRB": "site=GRB&issuedby=GRB",
+    "MKX": "site=MKX&issuedby=MKX",
+}
+
 ALERT_LEVEL_PRIORITIES = {"warning": 1024, "watch": 512, "other": 0}
+
+
+def _get_border_states(zone):
+    """Return a coastal zone's border states, or an empty list on retrieval failure."""
+    try:
+        return list(zone.border_states.only("id", "state", "name").order_by("name"))
+    except Exception:
+        logger.exception("Could not retrieve border states for coastal zone %s", zone.zone_code)
+        return []
 
 
 # Shared alert processing across all coastal tabs.
@@ -112,6 +164,13 @@ def coastal_alerts(request, zone_id):
         type__exact="marine:coastal",
     )
 
+    wfo_code = WFO.normalize_code(zone.wfo) if zone.wfo else None
+    wfo = WFO.objects.filter(code=wfo_code).first() if wfo_code else None
+    surf_forecast_path = SURF_FORECAST_URL_MAP.get(wfo_code)
+    surf_forecast_url = (
+        f"https://forecast.weather.gov/product.php?{surf_forecast_path}&product=SRF" if surf_forecast_path else None
+    )
+
     zone_info = interop.get_zone_info(zone_id)
 
     # If the zone type is not coastal, skip the rest and render a not supported response.
@@ -140,10 +199,13 @@ def coastal_alerts(request, zone_id):
             "zone": zone,
             "zone_properties": zone_info,
             "zone_shape": json.loads(zone.shape.geojson),
+            "wfo": wfo,
             "alerts": alerts["items"],
             "alerts_error": alerts.get("metadata", {}).get("error", False),
             "data": {"alert_levels": legend_levels},
             "title_trans_args": {"zone": zone_id},
+            "surf_forecast_url": surf_forecast_url,
+            "border_states": _get_border_states(zone),
         },
     )
 
@@ -159,6 +221,13 @@ def coastal_forecast(request, zone_id):
     )
 
     zone_info = interop.get_zone_info(zone_id)
+
+    wfo_code = WFO.normalize_code(zone.wfo) if zone.wfo else None
+    wfo = WFO.objects.filter(code=wfo_code).first() if wfo_code else None
+    surf_forecast_path = SURF_FORECAST_URL_MAP.get(wfo_code)
+    surf_forecast_url = (
+        f"https://forecast.weather.gov/product.php?{surf_forecast_path}&product=SRF" if surf_forecast_path else None
+    )
 
     # If the zone type is not coastal, skip the rest and render a not supported response.
     # TODO: We might even check this at the zone Object level before we even get here
@@ -193,9 +262,11 @@ def coastal_forecast(request, zone_id):
             "synopsis": None,
             "periods": periods,
             "forecast_error": forecast_error,
-            "wfo": zone_info.get("cwa", []),
+            "wfo": wfo,
             "zone_metadata_error": bool(zone_info.get("error")),
             "title_trans_args": {"zone": zone_id},
+            "surf_forecast_url": surf_forecast_url,
+            "border_states": _get_border_states(zone),
         },
     )
 
@@ -207,6 +278,13 @@ def coastal_conditions(request, zone_id):
         WeatherZone.objects.only("id", "name", "shape"),
         zone_code__exact=zone_id.upper(),
         type__exact="marine:coastal",
+    )
+
+    wfo_code = WFO.normalize_code(zone.wfo) if zone.wfo else None
+    wfo = WFO.objects.filter(code=wfo_code).first() if wfo_code else None
+    surf_forecast_path = SURF_FORECAST_URL_MAP.get(wfo_code)
+    surf_forecast_url = (
+        f"https://forecast.weather.gov/product.php?{surf_forecast_path}&product=SRF" if surf_forecast_path else None
     )
 
     zone_info = interop.get_zone_info(zone_id)
@@ -221,6 +299,9 @@ def coastal_conditions(request, zone_id):
             "zone_info": zone_info,
             "alerts": alerts["items"],
             "alerts_error": alerts.get("metadata", {}).get("error", False),
-            "title_trans_args": {"zone": zone_id}
+            "title_trans_args": {"zone": zone_id},
+            "surf_forecast_url": surf_forecast_url,
+            "wfo": wfo,
+            "border_states": _get_border_states(zone),
         },
     )
