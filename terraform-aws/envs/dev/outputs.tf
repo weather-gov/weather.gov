@@ -37,3 +37,23 @@ output "alb_dns_name" {
   value       = aws_lb.main.dns_name
   description = "Django ALB hostname."
 }
+
+output "data_bucket_name" {
+  value       = aws_s3_bucket.buckets["weathergov-${var.env}-data-sources"].bucket
+  description = "S3 bucket for shapefiles and other data sources."
+}
+
+output "data_bucket_arn" {
+  value       = aws_s3_bucket.buckets["weathergov-${var.env}-data-sources"].arn
+  description = "Data sources bucket arn."
+}
+
+output "static_bucket_name" {
+  value       = aws_s3_bucket.buckets["weathergov-${var.env}-static"].bucket
+  description = "S3 bucket for static assets."
+}
+
+output "static_bucket_arn" {
+  value       = aws_s3_bucket.buckets["weathergov-${var.env}-static"].arn
+  description = "Static assets bucket arn."
+}

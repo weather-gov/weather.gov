@@ -21,6 +21,7 @@ provider "aws" {
 
   endpoints {
     s3             = "http://localhost:4566"
+    s3control      = "http://localhost.localstack.cloud:4566" # resolve account-prefixed S3 Control requests locally.
     sqs            = "http://localhost:4566"
     sns            = "http://localhost:4566"
     lambda         = "http://localhost:4566"
