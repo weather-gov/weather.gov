@@ -14,6 +14,7 @@ ministack: ministack-registry-setup ministack-images
     just ministack-terraform apply -auto-approve -target=aws_ecr_repository.ministack
     just ministack-push-all
     just ministack-terraform apply -auto-approve
+    just ministack-sync-shapefiles
     just ministack-migrate
     just ministack-load-spatial
     # After initial terraform bootstrapping, init the rest of our containers and services.
@@ -60,6 +61,21 @@ ministack-terraform *args="plan":
     export TF_DATA_DIR="$PWD/.terraform"
     terraform init -reconfigure -input=false -backend-config=backend-ministack.hcl
     terraform {{ args }}
+
+# Load shapefiles after the full Terraform apply creates the data bucket.
+[group("ministack")]
+[script]
+ministack-sync-shapefiles:
+    set -eu
+    cd "{{ justfile_directory() }}/terraform-aws/envs/local"
+    export AWS_ENDPOINT_URL="http://localhost:4566"
+    export AWS_ACCESS_KEY_ID="mock_key"
+    export AWS_SECRET_ACCESS_KEY="mock_secret"
+    unset AWS_PROFILE AWS_DEFAULT_PROFILE
+    export TF_DATA_DIR="$PWD/.terraform"
+    DATA_BUCKET_NAME="$(terraform output -raw data_bucket_name)"
+    aws s3 sync "{{justfile_directory()}}/terraform-aws/envs/local/mock_data" "s3://${DATA_BUCKET_NAME}/shapefiles/" \
+        --endpoint-url http://localhost:4566 --exclude "*" --include "*.zip"
 
 # Replace ministack default images for postgis support
 [group("ministack")]
