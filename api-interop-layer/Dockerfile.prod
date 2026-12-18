@@ -4,12 +4,11 @@
 # Production image for the interop layer.
 
 ARG BASE_REGISTRY
-ARG BASE_TAG=24.04-20260728
+ARG BASE_TAG=latest
 
-# NB: ECR golden images are not ready. use stock ubuntu as a workaround.
 # hadolint ignore=DL3029
 FROM --platform=linux/amd64 ubuntu:24.04 AS builder
-## FROM ${BASE_REGISTRY}/golden-base-ubuntu:${BASE_TAG} AS geo-base
+## FROM --platform=linux/amd64 ${BASE_REGISTRY}/golden-base-ubuntu:${BASE_TAG} AS builder
 
 # per documentation for the golden image builder: "You are uid 1001. Add USER 0
 # before the install and USER 1001 after."
@@ -42,7 +41,7 @@ COPY . .
 # the actual production image only has nodejs/npm and code.
 # hadolint ignore=DL3029
 FROM --platform=linux/amd64 ubuntu:24.04 AS runtime
-## FROM ${BASE_REGISTRY}/golden-base-ubuntu:${BASE_TAG} AS geo-base
+## FROM --platform=linux/amd64 ${BASE_REGISTRY}/golden-base-ubuntu:${BASE_TAG} AS runtime
 
 # /app is owned by 1001:1001 as per documentation, so we have to chown.
 WORKDIR /app
