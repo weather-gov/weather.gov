@@ -3,13 +3,17 @@
 # Production image for the tasks app, parameterized on TASK.
 
 ARG BASE_REGISTRY
-ARG BASE_TAG=24.04-20260728
+ARG BASE_TAG=latest
 
-# NB: ECR golden images are not ready. use stock ubuntu as a workaround.
 FROM ubuntu:24.04 AS builder
 ## FROM ${BASE_REGISTRY}/golden-base-ubuntu:${BASE_TAG} AS builder
 
 ARG TASK
+
+# per documentation for the golden image builder: "You are uid 1001. Add USER 0
+# before the install and USER 1001 after."
+# hadolint ignore=DL3002
+USER 0
 
 # hadolint ignore=DL3008
 RUN apt-get update && \

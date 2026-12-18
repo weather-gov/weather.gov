@@ -2,25 +2,16 @@
 #
 # Production image for the Django app.
 
-# to read the current tag:
-# $ aws ecr describe-images \
-#  --registry-id <golden-account> \
-#  --repository-name golden-base-ubuntu \
-#  --query 'reverse(sort_by(imageDetails,
-#            &imagePushedAt))[:5].imageTags' \
-#  --output table
-
 ARG BASE_REGISTRY
-ARG BASE_TAG=24.04-20260728
+ARG BASE_TAG=latest
 
 # first, build a base image that contains geo libraries. this is because Django
 # depends on GeoDjango (`django.contrib.gis`) which requires libgdal and libgeos
 # to be installed.
 
-# NB: ECR golden images are not ready. use stock ubuntu as a workaround.
 # hadolint ignore=DL3029
 FROM --platform=linux/amd64 ubuntu:24.04 AS geo-base
-## FROM ${BASE_REGISTRY}/golden-base-ubuntu:${BASE_TAG} AS geo-base
+## FROM --platform=linux/amd64 ${BASE_REGISTRY}/golden-base-ubuntu:${BASE_TAG} AS geo-base
 
 # per documentation for the golden image builder: "You are uid 1001. Add USER 0
 # before the install and USER 1001 after."

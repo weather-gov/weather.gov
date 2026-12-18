@@ -48,6 +48,45 @@ ministack-registry-setup:
             sh -c "$setup"
         fi
 
+# Assume AWS role for pulling down golden images
+[group("ministack")]
+[script]
+ministack-pull-golden-images:
+    set -eu
+    if [ -z "${ECR_ACCOUNT_ID:-}" ]; then
+      echo "failed to pull golden images: please set ECR_ACCOUNT_ID in your .env."
+      exit 1
+    fi
+
+    if ! aws sts get-caller-identity; then
+      echo "failed to pull golden images: please login via aws sso."
+      exit 1
+    fi
+
+    REGISTRY="$ECR_ACCOUNT_ID".dkr.ecr.us-east-1.amazonaws.com
+    CREDS=$(aws sts assume-role \
+      --role-arn arn:aws:iam::"$ECR_ACCOUNT_ID":role/gitlab-golden-images-pull-role \
+      --role-session-name golden-image-pull \
+      --query Credentials --output json)
+
+    AWS_ACCESS_KEY_ID=$(echo "$CREDS" | jq -r .AccessKeyId) \
+    AWS_SECRET_ACCESS_KEY=$(echo "$CREDS" | jq -r .SecretAccessKey) \
+    AWS_SESSION_TOKEN=$(echo "$CREDS" | jq -r .SessionToken) \
+      aws ecr get-login-password --region us-east-1 | podman login --username AWS --password-stdin "$REGISTRY"
+
+    podman pull "$REGISTRY"/golden-base-ubuntu:latest
+
+# List all available golden images
+[group("ministack")]
+[script]
+ministack-list-golden-images:
+    set -eu
+    if [ -z "${ECR_ACCOUNT_ID:-}" ]; then
+      echo "failed to list golden images: please set ECR_ACCOUNT_ID in your .env."
+      exit 1
+    fi
+    aws ecr describe-images --registry-id "$ECR_ACCOUNT_ID" --repository-name golden-base-ubuntu
+
 # Use symlinked dev resources with the ministack-only override file to spin up local environment.
 [group("ministack")]
 [script]
