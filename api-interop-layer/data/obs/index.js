@@ -29,6 +29,9 @@ const fetchStations = async (wfo, x, y, bundle = null) => {
 
   if (bundle && bundle.shouldPlayback) {
     const data = await bundle.getReference(stationsUrl);
+    if (data.error) {
+      return data;
+    }
     return data.features;
   }
 

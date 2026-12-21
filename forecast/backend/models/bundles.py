@@ -1,7 +1,10 @@
+from django.contrib.postgres.indexes import GistIndex
 from django.db import models
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from wagtail.admin.panels import FieldPanel, InlinePanel
+
+from spatial.models import AbstractWeatherAlertsCache
 
 
 class Bundle(ClusterableModel):
@@ -79,3 +82,26 @@ class BundleSource(ClusterableModel):
 
     def __str__(self):
         return f"({self.type}) {self.url}"
+
+
+class BundleAlertSource(AbstractWeatherAlertsCache):
+    """Represented bundled alert data."""
+
+    # Adds a field linking to a parent bundle
+    bundle = ParentalKey(Bundle, related_name="alerts_source", on_delete=models.CASCADE)
+
+    class Meta:  # noqa: D106
+        db_table = "weathergov_bundle_alert_sources"
+        indexes = [
+            GistIndex(
+                models.Func("shape_simplified", template="%(expressions)s::geography"),
+                name="bundle_alerts_geog_idx",
+            ),
+        ]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["hash", "bundle"],
+                name="unique_alert_hash_and_bundle"
+            )
+        ]

@@ -9,6 +9,7 @@ import * as weatherstories from "./weatherstories.js";
 import * as afdVersions from "./afd-versions.js";
 import * as afdVersionsByWFO from "./afd-versions-by-wfo.js";
 import * as stateAnalysis from "./state-analysis.js";
+import * as bundleInfo from "./bundle-info.js";
 
 export default [
   briefing,
@@ -22,4 +23,5 @@ export default [
   zone,
   marineStations,
   stateAnalysis,
+  bundleInfo,
 ];

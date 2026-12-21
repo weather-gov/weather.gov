@@ -46,12 +46,16 @@ export const postProcessAlerts = (alerts, { timezone }) => {
   };
 };
 
-export const getAlertsForCountyFIPS = async (fips, { timezone }) => {
+export const getAlertsForCountyFIPS = async (
+  fips,
+  { timezone },
+  bundle = null,
+) => {
   try {
     const db = await openDatabase();
     alertsCache.db = db;
 
-    const alerts = await alertsCache.getAlertsForCountyFIPS(fips);
+    const alerts = await alertsCache.getAlertsForCountyFIPS(fips, bundle);
 
     // For local error testing uncomment this line to simulate an error in the alerts retrieval process.
     // throw new Error("Simulated error for testing");
@@ -67,10 +71,10 @@ export const getAlertsForCountyFIPS = async (fips, { timezone }) => {
   }
 };
 
-export const getAlertsForPoint = async ({
-  point: { latitude, longitude },
-  place: { timezone },
-}) => {
+export const getAlertsForPoint = async (
+  { point: { latitude, longitude }, place: { timezone } },
+  bundle,
+) => {
   try {
     // Open a new database connection
     // (or existing pool instance -- see import)
@@ -80,6 +84,7 @@ export const getAlertsForPoint = async ({
     const alerts = await alertsCache.getIntersectingAlertsForPoint(
       latitude,
       longitude,
+      bundle,
     );
 
     // For local error testing uncomment this line to simulate an error in the alerts retrieval process.

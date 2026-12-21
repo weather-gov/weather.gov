@@ -31,11 +31,14 @@ class Command(BaseCommand):
             serialized_bundle = serializers.serialize("json", bundle, indent=2)
             sources = bundle.first().source.all()
             serialized_sources = serializers.serialize("json", sources, indent=2)
+            alerts = bundle.first().alerts_source.all()
+            serialized_alerts = serializers.serialize("json", alerts, indent=2)
 
             archive_filename = f"{options["bundle_name"]}.zip"
             with zipfile.ZipFile(archive_filename, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
                 zf.writestr("bundle.json", serialized_bundle)
                 zf.writestr("sources.json", serialized_sources)
+                zf.writestr("alerts.json", serialized_alerts)
 
             self.stdout.write(f"Exported bundle '{options["bundle_name"]}' as {archive_filename}")
         except Exception as e:

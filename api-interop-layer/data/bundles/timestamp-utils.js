@@ -1,4 +1,6 @@
 import dayjs from "dayjs";
+import SerializableMap from "./SerializableMap.js";
+import RelativeDate from "./RelativeDate.js";
 
 const ISO_REGEX = /T\d{2}:\d{2}:\d{2}([+-]\d{2}):\d{2}/;
 
@@ -127,4 +129,36 @@ export const replaceGHWOTimestamps = (ghwoData) => {
   });
 
   return replaced;
+};
+
+export const processTimestamps = (data) => {
+  const map = SerializableMap.fromObj(data);
+  const interimData = setRelativeDates(map);
+  return JSON.parse(JSON.stringify(interimData));
+};
+
+const setRelativeDates = (obj) => {
+  if (!obj.entries) {
+    return obj;
+  }
+
+  for (const [key, value] of obj.entries()) {
+    const realKey = /^date:\S+/.test(key)
+      ? new RelativeDate(key).toJSON()
+      : key;
+    if (realKey !== key) {
+      obj.set(realKey, value);
+      obj.delete(key);
+    }
+
+    if (Array.isArray(value)) {
+      value.forEach(setRelativeDates);
+    } else if (typeof value === "object" && value !== null) {
+      setRelativeDates(value);
+    } else if (/^date:\S+/.test(value)) {
+      obj.set(realKey, new RelativeDate(value).toJSON());
+    }
+  }
+
+  return obj;
 };

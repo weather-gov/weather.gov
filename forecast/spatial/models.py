@@ -271,8 +271,14 @@ class AlertManager(models.Manager):
             return False
 
 
-class WeatherAlertsCache(models.Model):
-    """Represents a processed alert."""
+class AbstractWeatherAlertsCache(models.Model):
+    """
+    Abstract superclass for all processed alerts data.
+
+    Should be the parent of both the real concrete
+    alerts (WeatherAlertsCache) and the bundled
+    versions of relevant alerts (BundleAlertsSource)
+    """
 
     hash = models.TextField()
     alertjson = JSONField()
@@ -284,6 +290,12 @@ class WeatherAlertsCache(models.Model):
     alertkind = models.TextField(null=True, default=None)
 
     objects = AlertManager()
+
+    class Meta:  # noqa: D106
+        abstract = True
+
+class WeatherAlertsCache(AbstractWeatherAlertsCache):
+    """Represents a processed alert."""
 
     class Meta:  # noqa: D106
         db_table = "weathergov_geo_alerts_cache"

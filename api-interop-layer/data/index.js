@@ -127,7 +127,7 @@ const getDataForPoint = async (lat, lon, bundle = null) => {
   // we're using is smoothed over because instead of looking for alerts that
   // intersect a single point, we're looking for alerts that intersect a 1.5km
   // by 1.5km square.
-  const alerts = await getAlerts({ grid, point, place });
+  const alerts = await getAlerts({ grid, point, place }, bundle);
 
   // If we have a daily forecast, we can go ahead and populate it with related
   // data.

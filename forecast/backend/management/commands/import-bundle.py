@@ -5,7 +5,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db.utils import IntegrityError
 
-from backend.models.bundles import Bundle, BundleSource
+from backend.models.bundles import Bundle, BundleAlertSource, BundleSource
 
 
 class Command(BaseCommand):
@@ -40,6 +40,7 @@ class Command(BaseCommand):
             with zipfile.ZipFile(file_path, "r") as zf:
                 bundle_json = zf.read("bundle.json").decode("utf-8")
                 sources_json = zf.read("sources.json").decode("utf-8")
+                alerts_json = zf.read("alerts.json").decode("utf-8")
 
                 # Even though the source bundle json is represented as a list,
                 # we expect it to only have a single value: a record of a single
@@ -68,6 +69,14 @@ class Command(BaseCommand):
                 for source_record in source_records:
                     del source_record["fields"]["bundle"]
                     source = BundleSource.objects.create(bundle=bundle, **source_record["fields"])
+                    source.save()
+
+                # Add each of the alert sources as an alerts source record
+                # with a relation to the parent bundle
+                source_alert_records = json.loads(alerts_json)
+                for record in source_alert_records:
+                    del record["fields"]["bundle"]
+                    source = BundleAlertSource.objects.create(bundle=bundle, **record["fields"])
                     source.save()
 
                 # Report to the user the success
