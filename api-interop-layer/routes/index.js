@@ -2,6 +2,7 @@ import * as briefing from "./briefing.js";
 import * as county from "./county.js";
 import * as coastalForecast from "./coastal-forecast.js";
 import * as zone from "./zone.js";
+import * as marineStations from "./marine-stations.js";
 import * as point from "./point.js";
 import * as products from "./products.js";
 import * as weatherstories from "./weatherstories.js";
@@ -19,5 +20,6 @@ export default [
   afdVersionsByWFO,
   coastalForecast,
   zone,
+  marineStations,
   stateAnalysis,
 ];
