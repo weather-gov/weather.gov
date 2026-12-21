@@ -17,14 +17,14 @@ const countyDataLogger = logger.child({ subsystem: "county data" });
  * briefing from the API.
  * Return a single array of all the briefings.
  */
-const getBriefings = async (wfos) => {
+const getBriefings = async (wfos, bundle = null) => {
   if (!wfos.length) {
     return [];
   }
 
   return Promise.all(
     wfos.map((wfo) => {
-      return getBriefing(wfo).then((briefingData) => {
+      return getBriefing(wfo, bundle).then((briefingData) => {
         // Always add the officeId at the top level. This
         // is so we know on the Django side which briefings
         // are null or errored.
@@ -42,14 +42,14 @@ const getBriefings = async (wfos) => {
  * Note that for county views, we only care about the
  * first weather story for each WFO.
  */
-const getWeatherStories = async (wfos) => {
+const getWeatherStories = async (wfos, bundle = null) => {
   if (!wfos.length) {
     return [];
   }
 
   return Promise.all(
     wfos.map((wfo) => {
-      return getWeatherStory(wfo).then((storydata) => {
+      return getWeatherStory(wfo, bundle).then((storydata) => {
         // An error response from the API might be an object with an error or status property
         if (storydata.error || (storydata.status && storydata.status !== 200)) {
           storydata.officeId = wfo;
@@ -66,7 +66,7 @@ const getWeatherStories = async (wfos) => {
   ).then((resultList) => resultList.flat());
 };
 
-export const getCountyData = async (fips) => {
+export const getCountyData = async (fips, bundle = null) => {
   try {
     const db = await openDatabase();
 
@@ -140,12 +140,16 @@ export const getCountyData = async (fips) => {
     const [primarywfo, riskOverview, alerts, weatherstories, briefings] =
       await Promise.all([
         primarywfoPromise,
-        getRiskOverview(fips),
-        getAlertsForCountyFIPS(fips, {
-          timezone: county.timezone,
-        }),
-        getWeatherStories(county.wfos),
-        getBriefings(county.wfos),
+        getRiskOverview(fips, bundle),
+        getAlertsForCountyFIPS(
+          fips,
+          {
+            timezone: county.timezone,
+          },
+          bundle,
+        ),
+        getWeatherStories(county.wfos, bundle),
+        getBriefings(county.wfos, bundle),
       ]);
 
     county.primarywfo = primarywfo;

@@ -1,5 +1,6 @@
 import { getDataForPoint } from "../data/index.js";
 import { Bundle } from "../data/bundles/BundleCache.js";
+import { BUNDLE_NAME_PATTERN } from "./util.js";
 
 export const method = "GET";
 
@@ -26,7 +27,7 @@ export const schema = {
     properties: {
       bundle: {
         type: "string",
-        pattern: "^[0-9A-Za-z]+$",
+        pattern: BUNDLE_NAME_PATTERN,
       },
       recording: {
         type: "boolean",

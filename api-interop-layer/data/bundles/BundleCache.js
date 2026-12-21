@@ -1,33 +1,5 @@
 import getDBClient from "../db.js";
-import RelativeDate from "./RelativeDate.js";
-import SerializableMap from "./SerializableMap.js";
-import { replaceTimestamps } from "./timestamp-utils.js";
-
-const setRelativeDates = (obj) => {
-  if (!obj.entries) {
-    return obj;
-  }
-
-  for (const [key, value] of obj.entries()) {
-    const realKey = /^date:\S+/.test(key)
-      ? new RelativeDate(key).toJSON()
-      : key;
-    if (realKey !== key) {
-      obj.set(realKey, value);
-      obj.delete(key);
-    }
-
-    if (Array.isArray(value)) {
-      value.forEach(setRelativeDates);
-    } else if (typeof value === "object" && value !== null) {
-      setRelativeDates(value);
-    } else if (/^date:\S+/.test(value)) {
-      obj.set(realKey, new RelativeDate(value).toJSON());
-    }
-  }
-
-  return obj;
-};
+import { replaceTimestamps, processTimestamps } from "./timestamp-utils.js";
 
 /**
  * The keys for bundle urls in the database exclude starting
@@ -67,6 +39,14 @@ on bundle.id=source.bundle_id
 WHERE bundle.name = $1;
 `;
 
+const GET_ALERT_METADATA_SQL = `
+SELECT bundle.name, source.id, source.counties, source.states, source.zones, source.alertkind
+FROM weathergov_bundles AS bundle
+JOIN weathergov_bundle_alert_sources AS source
+ON source.bundle_id = bundle.id
+WHERE bundle.name = $1;
+`;
+
 const GET_BUNDLE_ID_SQL = `
 SELECT id FROM weathergov_bundles
 WHERE name = $1;
@@ -93,11 +73,22 @@ DO UPDATE SET
 (url, type, data) = (EXCLUDED.url, EXCLUDED.type, EXCLUDED.data);
 `;
 
-const processTimestamps = (data) => {
-  const map = SerializableMap.fromObj(data);
-  const interimData = setRelativeDates(map);
-  return JSON.parse(JSON.stringify(interimData));
-};
+const RECORD_ALERTS_SQL = `
+INSERT INTO weathergov_bundle_alert_sources
+(hash, alertjson, counties, states, zones, shape, shape_simplified, alertkind, bundle_id)
+SELECT hash, alertjson, counties, states, zones, shape, shape_simplified, alertkind, $1
+FROM weathergov_geo_alerts_cache WHERE id = $2
+ON CONFLICT ON CONSTRAINT unique_alert_hash_and_bundle
+DO UPDATE SET
+(hash, alertjson, counties, states, zones, shape, shape_simplified, alertkind) = (EXCLUDED.hash, EXCLUDED.alertjson, EXCLUDED.counties, EXCLUDED.states, EXCLUDED.zones, EXCLUDED.shape, EXCLUDED.shape_simplified, EXCLUDED.alertkind)
+RETURNING id, alertjson;
+`;
+
+const UPDATE_ALERTJSON_SQL = `
+UPDATE weathergov_bundle_alert_sources
+SET alertjson = $1
+WHERE id = $2;
+`;
 
 export class Bundle {
   constructor(name) {
@@ -152,6 +143,34 @@ export class Bundle {
     return result.rows[0].id;
   }
 
+  async recordAlerts(alertIds) {
+    const conn = await getDBClient();
+    const bundleId = await this.getBundleId();
+    alertIds.forEach(async (id) => {
+      try {
+        // Copy the data from the real alerts table to the bundle table,
+        // with the linked bundle id. This will return the ids that were
+        // inserted into the alerts bundle table.
+        const result = await conn.query(RECORD_ALERTS_SQL, [bundleId, id]);
+
+        // Now we need to update the alertjson for each of these
+        // new entries so that they use relative timestamps
+        result.rows.forEach(async ({ id, alertjson }) => {
+          const modifiedJson = replaceTimestamps(alertjson);
+          await conn.query(UPDATE_ALERTJSON_SQL, [modifiedJson, id]);
+        });
+
+        this.recordedEndpoints.push(`alert:${id}`);
+      } catch (e) {
+        throw e;
+      }
+    });
+  }
+
+  get shouldPlayback() {
+    return !this.shouldRecord;
+  }
+
   async recordBundleSource(url, type, data) {
     // First, we need to get the ID of the overall bundle
     let bundleId = await this.getBundleId();
@@ -189,6 +208,15 @@ export class Bundle {
     // Add the url to the recorded endpoints list
     this.recordedEndpoints.push(url);
     return result;
+  }
+
+  async getAlertMetadata() {
+    const conn = await getDBClient();
+    const result = await conn.query(GET_ALERT_METADATA_SQL, [this.name]);
+    if (result.rows.length) {
+      return result.rows;
+    }
+    return [];
   }
 
   get shouldPlayback() {

@@ -19,7 +19,7 @@ describe("AlertsCache tests", () => {
 
   it("#getIntersectingAlertsForPoint", async () => {
     const query =
-      `\\s*SELECT alertjson FROM ${alertsCache.tableName} WHERE ST_DWithin( ST_SetSRID(ST_Point($2, $1), 4326)::geography, shape_simplified::geography, 400, false )\\s*`
+      `\\s*SELECT id, alertjson FROM ${alertsCache.tableName} WHERE ST_DWithin( ST_SetSRID(ST_Point($2, $1), 4326)::geography, shape_simplified::geography, 400, false )\\s*`
         // Now turn any group of spaces into a whitespace match
         .replace(/\s+/g, "\\s+")
         // Escape parens since they are part of the query
@@ -56,7 +56,7 @@ describe("AlertsCache tests", () => {
   });
 
   it("#getAlertsForCountyFIPS", async () => {
-    const query = `SELECT alertjson FROM ${alertsCache.tableName} WHERE counties::jsonb ? $1`;
+    const query = `SELECT id, alertjson FROM ${alertsCache.tableName} WHERE counties::jsonb ? $1`;
 
     const output = [
       {
