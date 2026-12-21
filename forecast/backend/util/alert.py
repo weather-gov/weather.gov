@@ -1,38 +1,13 @@
-import logging
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from django.db import DatabaseError, connection
 from django.utils.translation import gettext_lazy as _
-
-logger = logging.getLogger(__name__)
 
 NOON_HOUR = 12
 EVENING_HOUR = 18
-POINT_HAS_ALERTS_SQL = """
-SELECT EXISTS (
-  SELECT 1 FROM weathergov_geo_alerts_cache
-  WHERE ST_DWithin(
-    ST_SetSRID(ST_Point(%s, %s), 4326)::geography,
-    shape_simplified::geography,
-    400,
-    false
-  )
-)
-"""
 
 utc = ZoneInfo("UTC")
 one_day = timedelta(days=1)
-
-def point_has_alerts(lat, lon):
-    """Return whether any cached alert covers the point (within 400 meters)."""
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute(POINT_HAS_ALERTS_SQL, [lon, lat])
-            return cursor.fetchone()[0]
-    except DatabaseError:
-        logger.exception("could not check alerts for point %s,%s", lat, lon)
-        return False
 
 
 def _get_active_duration(now, finish, tomorrow):

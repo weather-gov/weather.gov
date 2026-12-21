@@ -1,6 +1,9 @@
 from django.contrib.gis.db import models
+from django.contrib.gis.geos import Point
+from django.contrib.gis.measure import D
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GistIndex
+from django.db import DatabaseError
 from django.db.models import Func, JSONField
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
@@ -256,6 +259,18 @@ class WeatherCounties(models.Model):
         db_table = "weathergov_geo_counties"
 
 
+class AlertManager(models.Manager):
+    """Override table level functionality for the alerts table."""
+
+    def has_alerts(self, lat, lon):
+        """Return whether any cached alert covers the point (within 400 meters)."""
+        loc = Point(lon, lat, srid=4326)
+        try:
+            return self.filter(shape_simplified__dwithin=(loc, D(m=400))).exists()
+        except DatabaseError:
+            return False
+
+
 class WeatherAlertsCache(models.Model):
     """Represents a processed alert."""
 
@@ -265,17 +280,13 @@ class WeatherAlertsCache(models.Model):
     states = JSONField()
     zones = JSONField(null=True)
     shape = models.GeometryField(null=True)
-    shape_simplified = models.GeometryField(null=True)
+    shape_simplified = models.GeometryField(null=True, geography=True)
     alertkind = models.TextField(null=True, default=None)
+
+    objects = AlertManager()
 
     class Meta:  # noqa: D106
         db_table = "weathergov_geo_alerts_cache"
-        indexes = [
-            GistIndex(
-                Func("shape_simplified", template="%(expressions)s::geography"),
-                name="weathergov_alerts_geog_idx",
-            ),
-        ]
 
 
 class ForecastGridPoints(models.Model):
