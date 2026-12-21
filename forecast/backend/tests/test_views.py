@@ -411,11 +411,11 @@ class TestViews(TestCase):
         self.assertTemplateUsed(response, "weather/point/today-with-htmx.html")
 
     @override_settings(POINT_FORECAST_HTMX=False)
-    @mock.patch("backend.views.point.point_has_alerts")
+    @mock.patch("backend.views.point.WeatherAlertsCache.objects.has_alerts")
     @mock.patch("backend.views.point.interop.get_point_forecast")
-    def test_point_location_with_alerts_but_no_forecast(self, mock_get_point_forecast, mock_point_has_alerts):
+    def test_point_location_with_alerts_but_no_forecast(self, mock_get_point_forecast, mock_has_alerts):
         """Test the point location view when we have alerts but no forecast."""
-        mock_point_has_alerts.return_value = True
+        mock_has_alerts.return_value = True
         mock_get_point_forecast.return_value = {
             "error": True,
             "status": 200,
@@ -442,11 +442,11 @@ class TestViews(TestCase):
         self.assertContains(response, "Upper left County, None</a>")
 
     @override_settings(POINT_FORECAST_HTMX=True)
-    @mock.patch("backend.views.point.point_has_alerts")
+    @mock.patch("backend.views.point.WeatherAlertsCache.objects.has_alerts")
     @mock.patch("backend.views.point.interop.get_point_forecast")
-    def test_point_location_with_alerts_but_no_forecast_with_htmx(self, mock_get_point_forecast, mock_point_has_alerts):
+    def test_point_location_with_alerts_but_no_forecast_with_htmx(self, mock_get_point_forecast, mock_has_alerts):
         """Test the point location view when we have alerts but no forecast."""
-        mock_point_has_alerts.return_value = True
+        mock_has_alerts.return_value = True
         mock_get_point_forecast.return_value = {
             "error": True,
             "status": 200,
@@ -709,11 +709,11 @@ class TestViews(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.content, b"OK")
 
-    @mock.patch("backend.views.point.point_has_alerts")
+    @mock.patch("backend.views.point.WeatherAlertsCache.objects.has_alerts")
     @mock.patch("backend.views.point.interop.get_point_forecast")
-    def test_point_location_root_redirect_with_alerts(self, mock_get_point_forecast, mock_point_has_alerts):
+    def test_point_location_root_redirect_with_alerts(self, mock_get_point_forecast, mock_has_alerts):
         """Test that getting the point location root redirects to alerts."""
-        mock_point_has_alerts.return_value = True
+        mock_has_alerts.return_value = True
         mock_get_point_forecast.return_value = {
             "grid": {"wfo": "TST", "type": "land", "marineType": None },
             "place": {"timezone": "America/New_York"},

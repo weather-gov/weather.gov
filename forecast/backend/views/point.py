@@ -12,8 +12,8 @@ from django.views.decorators.vary import vary_on_headers
 from backend import interop
 from backend.models import WFO
 from backend.util import get_weather_story_from_point_data, get_wfo_from_afd
-from backend.util.alert import point_has_alerts
 from backend.util.point import add_county_label, is_htmx_request, render_as_htmx, should_use_htmx_for_point
+from spatial.models import WeatherAlertsCache
 
 from ._helpers import get_redirect_for_afd_queries
 
@@ -87,7 +87,7 @@ def point_location(_, lat, lon):  # noqa: C901
     """Render the forecast for a given latitude & longitude."""
     # If there are alerts for this point location, redirect to the alerts
     # tab page
-    if point_has_alerts(lat, lon):
+    if WeatherAlertsCache.objects.has_alerts(lat, lon):
         return redirect(
             reverse(
                 "point_forecast_alerts",

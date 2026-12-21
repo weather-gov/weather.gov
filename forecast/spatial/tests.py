@@ -1,13 +1,15 @@
 import os
 import tempfile
 from io import StringIO
+from unittest import mock
 
-from django.contrib.gis.geos import Polygon
+from django.contrib.gis.geos import GEOSGeometry, Polygon
 from django.core.management import call_command
-from django.db import connection
-from django.test import TransactionTestCase
+from django.db import DatabaseError, connection
+from django.test import TestCase, TransactionTestCase
 
 import spatial.models as spatial
+from backend.util import disable_logging_for_quieter_tests
 
 # 3x3 gridpoint blocks from the gridpoints CSV as (lon, lat, x, y)
 # BOX off Martha's Vineyard, Lambert conformal
@@ -125,7 +127,9 @@ class TestLoadGridpoints(TransactionTestCase):
     def setUp(self):
         """Test setup."""
         for cwa in ("BOX", "AJK", "HFO", "PQE"):
-            spatial.WeatherCountyWarningAreas.objects.create(cwa=cwa, wfo=cwa, shape=Polygon.from_bbox((0, 0, 1, 1)))
+            spatial.WeatherCountyWarningAreas.objects.create(
+                cwa=cwa, wfo=cwa, shape=Polygon.from_bbox((0, 0, 1, 1))
+            )
 
     def add_zone(self, zone_type, lon, lat, size=0.0001):
         """Add a small square zone centered on lon/lat."""
@@ -141,7 +145,9 @@ class TestLoadGridpoints(TransactionTestCase):
         """Run loadgridpoints and return (is_marine, is_land) keyed by (x, y)."""
         # The command leaves temp_grid behind on this connection
         with connection.cursor() as cursor:
-            cursor.execute("DROP TABLE IF EXISTS temp_grid, temp_zones, temp_lattices, temp_cells;")
+            cursor.execute(
+                "DROP TABLE IF EXISTS temp_grid, temp_zones, temp_lattices, temp_cells;"
+            )
 
         with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as csvfile:
             csvfile.write("X,Y,cwa,x,y\n")
@@ -150,7 +156,10 @@ class TestLoadGridpoints(TransactionTestCase):
         self.addCleanup(os.remove, csvfile.name)
 
         call_command("loadgridpoints", csvfile.name, stdout=StringIO())
-        return {(g.x, g.y): (g.is_marine, g.is_land) for g in spatial.WeatherGridPoints.objects.filter(cwa=cwa)}
+        return {
+            (g.x, g.y): (g.is_marine, g.is_land)
+            for g in spatial.WeatherGridPoints.objects.filter(cwa=cwa)
+        }
 
     def test_zone_types(self):
         """Test that each zone type sets the right flag."""
@@ -187,7 +196,9 @@ class TestLoadGridpoints(TransactionTestCase):
     def test_island(self):
         """Test that an island smaller than a cell still makes it land."""
         self.add_zone("marine:coastal", 158.236, 7.0, size=0.2)
-        self.add_zone("forecast", *toward(PQE_BLOCK, (97, 147), (98, 148), 0.3), size=0.002)
+        self.add_zone(
+            "forecast", *toward(PQE_BLOCK, (97, 147), (98, 148), 0.3), size=0.002
+        )
         flags = self.load("PQE", PQE_BLOCK)
         self.assertEqual(flags[(97, 147)], BOTH)
         self.assertEqual(flags[(96, 147)], MARINE)
@@ -232,7 +243,9 @@ class TestLoadGridpoints(TransactionTestCase):
             ):
                 with self.subTest(cwa=cwa, neighbor=neighbor, fraction=fraction):
                     spatial.WeatherZone.objects.all().delete()
-                    self.add_zone("forecast", *toward(block, center, neighbor, fraction))
+                    self.add_zone(
+                        "forecast", *toward(block, center, neighbor, fraction)
+                    )
                     flags = self.load(cwa, block)
                     land = [k for k, v in flags.items() if v == LAND]
                     self.assertEqual(land, [expected])
@@ -254,3 +267,33 @@ class TestLoadGridpoints(TransactionTestCase):
         self.add_zone("marine:offshore", -90, 54.09)
         flags = self.load("ALU", ALU_BLOCK)
         self.assertEqual(set(flags.values()), {NEITHER})
+
+
+class TestAlertManagerHasAlerts(TestCase):
+    """Tests the alert manager has_alerts function."""
+
+    def setUp(self):
+        """Set up alerts, this shape is taken from a random alert in Volusia, FL."""
+        geom = "SRID=4326;POLYGON ((-81.39 28.9, -81.5 29.08, -81.42 29.1, -81.31 28.93, -81.39 28.9))"
+        spatial.WeatherAlertsCache.objects.create(
+            hash="h",
+            alertjson={},
+            counties=[],
+            states=[],
+            shape_simplified=GEOSGeometry(geom),
+        )
+
+    def test_point_inside_alert(self):
+        """Test that a point is inside an alert."""
+        self.assertTrue(spatial.WeatherAlertsCache.objects.has_alerts(29.0, -81.4))
+
+    def test_point_outside_alert(self):
+        """Test that a point is outside an alert."""
+        self.assertFalse(spatial.WeatherAlertsCache.objects.has_alerts(35.0, -81.4))
+
+    @disable_logging_for_quieter_tests
+    @mock.patch("django.db.models.query.QuerySet.exists")
+    def test_database_error_returns_false(self, mock_exists):
+        """Test that a database error falls back to no alerts."""
+        mock_exists.side_effect = DatabaseError("boom")
+        self.assertFalse(spatial.WeatherAlertsCache.objects.has_alerts(29.0, -81.4))
