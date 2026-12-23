@@ -67,6 +67,11 @@ variable "ingress_cidrs" {
   description = "CIDRs allowed to reach the django ALB (required, comma-separated)"
 }
 
+variable "cloudfront_arn" {
+  type        = string
+  description = "CloudFront distribution ARN to read the static bucket (required)."
+}
+
 variable "tasks" {
   description = "ECR scheduled task definitions."
 
