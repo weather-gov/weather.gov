@@ -146,6 +146,7 @@ resource "aws_ecs_task_definition" "services" {
   ])
 
   execution_role_arn = aws_iam_role.ecs_execution.arn
+  task_role_arn      = each.key == "django" ? aws_iam_role.ecs_task_django.arn : null
 
   runtime_platform {
     operating_system_family = "LINUX"

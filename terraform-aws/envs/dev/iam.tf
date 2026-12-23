@@ -1,3 +1,7 @@
+locals {
+  static_bucket_arn = aws_s3_bucket.buckets["weathergov-${var.env}-static"].arn
+}
+
 data "aws_iam_policy_document" "ecs_tasks_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -137,7 +141,7 @@ data "aws_iam_policy_document" "static_bucket" {
   statement {
     sid       = "AllowCloudFrontOACRead"
     actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.buckets["weathergov-${var.env}-static"].arn}/*"]
+    resources = ["${local.static_bucket_arn}/*"]
 
     principals {
       type        = "Service"
@@ -150,4 +154,41 @@ data "aws_iam_policy_document" "static_bucket" {
       values   = [var.cloudfront_arn]
     }
   }
+}
+
+resource "aws_iam_role" "ecs_task_django" {
+  name        = "weathergov-${var.env}-ecs-task-django"
+  description = "ECS task role for weathergov-${var.env}-django"
+
+  permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/weathergov-boundary"
+
+  assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json
+
+  tags = {
+    "noaa:subcomponent" = "applicationserver"
+  }
+}
+
+data "aws_iam_policy_document" "ecs_task_django_static" {
+  statement {
+    sid       = "ListStaticBucket"
+    actions   = ["s3:ListBucket"]
+    resources = [local.static_bucket_arn]
+  }
+
+  statement {
+    sid = "ReadWriteDeleteObjects"
+    actions = [
+      "s3:GetObject",
+      "s3:PutObject",
+      "s3:DeleteObject",
+    ]
+    resources = ["${local.static_bucket_arn}/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "ecs_task_django_static" {
+  name   = "weathergov-${var.env}-ecs-task-django-static"
+  role   = aws_iam_role.ecs_task_django.id
+  policy = data.aws_iam_policy_document.ecs_task_django_static.json
 }

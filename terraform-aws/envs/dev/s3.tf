@@ -46,6 +46,7 @@ resource "aws_s3_bucket_ownership_controls" "ownership_control" {
 }
 
 resource "aws_s3_bucket_policy" "static" {
-  bucket = aws_s3_bucket.buckets["weathergov-${var.env}-static"].id
-  policy = data.aws_iam_policy_document.static_bucket.json
+  bucket     = aws_s3_bucket.buckets["weathergov-${var.env}-static"].id
+  policy     = data.aws_iam_policy_document.static_bucket.json
+  depends_on = [aws_s3_bucket_public_access_block.public_access]
 }
