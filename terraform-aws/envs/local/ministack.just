@@ -16,6 +16,7 @@ ministack: ministack-registry-setup ministack-images
     just ministack-terraform apply -auto-approve
     just ministack-sync-shapefiles
     just ministack-migrate
+    just ministack-collectstatic
     just ministack-load-spatial
     # After initial terraform bootstrapping, init the rest of our containers and services.
     podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.yml" up -d
@@ -134,7 +135,18 @@ ministack-migrate:
       AWS_ACCESS_KEY_ID=mock_key \
       AWS_SECRET_ACCESS_KEY=mock_secret \
       AWS_DEFAULT_REGION=us-east-1 \
-      ./.gitlab/nec/scripts/django-migrations.sh
+      ./.gitlab/nec/scripts/django-task.sh migrate
+
+# Run collectstatic
+[group("ministack")]
+ministack-collectstatic:
+    env -u AWS_PROFILE \
+      AWS_ENDPOINT_URL=http://localhost:4566 \
+      AWS_ACCESS_KEY_ID=mock_key \
+      AWS_SECRET_ACCESS_KEY=mock_secret \
+      AWS_DEFAULT_REGION=us-east-1 \
+      STATIC_BUCKET=weathergov-dev-static \
+      ./.gitlab/nec/scripts/django-task.sh --ministack collectstatic --noinput
 
 # Run spatial data migrations
 [group("ministack")]

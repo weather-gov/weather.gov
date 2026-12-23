@@ -18,7 +18,7 @@ include:
   - component: ${CI_SERVER_FQDN}/NWS/Systems/NCO/NEC/shared-catalogs/utility/anchors@main
     inputs:
       stage: deploy
-      job_name: run-nec-django-migrations-dev
+      job_name: run-nec-django-post-deploy-dev
       dotenv: false
       rules:
         - !reference [.on_manual_nec_deploy]
@@ -55,14 +55,15 @@ terraform-apply-nec-infra-dev:
   tags:
     - nec-cloud
 
-run-nec-django-migrations-dev:
+run-nec-django-post-deploy-dev:
   environment: dev
   variables:
     ROLE_NAME: $NEC_ROLE_NAME
     ACCOUNT_ID: $NEC_ACCOUNT_ID
   script:
     - !reference [.config_assume_role]
-    - ./.gitlab/nec/scripts/django-migrations.sh
+    - ./.gitlab/nec/scripts/django-task.sh migrate
+    - STATIC_BUCKET=weathergov-dev-static ./.gitlab/nec/scripts/django-task.sh collectstatic --noinput
   needs:
     - job: terraform-apply-nec-infra-dev
   resource_group: nec-infra-dev

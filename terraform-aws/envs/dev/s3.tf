@@ -9,7 +9,7 @@ locals {
 resource "aws_s3_bucket" "buckets" {
   for_each = local.bucket_names
   bucket   = each.value
-    
+
   tags = {
     "noaa:subcomponent" = "applicationserver"
   }
@@ -24,10 +24,6 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "encryption" {
       sse_algorithm = "AES256"
     }
   }
-
-  tags = {
-    "noaa:subcomponent" = "applicationserver"
-  }
 }
 
 resource "aws_s3_bucket_public_access_block" "public_access" {
@@ -38,10 +34,6 @@ resource "aws_s3_bucket_public_access_block" "public_access" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
-
-  tags = {
-    "noaa:subcomponent" = "applicationserver"
-  }
 }
 
 resource "aws_s3_bucket_ownership_controls" "ownership_control" {
@@ -50,9 +42,5 @@ resource "aws_s3_bucket_ownership_controls" "ownership_control" {
 
   rule {
     object_ownership = "BucketOwnerEnforced"
-  }
-
-  tags = {
-    "noaa:subcomponent" = "applicationserver"
   }
 }
