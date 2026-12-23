@@ -40,7 +40,7 @@ output "alb_dns_name" {
 
 output "data_bucket_name" {
   value       = aws_s3_bucket.buckets["weathergov-${var.env}-data-sources"].bucket
-  description = "S3 bucket for shapefiles and other data sources."
+  description = "Data sources bucket for shapefiles and other data sources."
 }
 
 output "data_bucket_arn" {
@@ -50,7 +50,12 @@ output "data_bucket_arn" {
 
 output "static_bucket_name" {
   value       = aws_s3_bucket.buckets["weathergov-${var.env}-static"].bucket
-  description = "S3 bucket for static assets."
+  description = "Static assets bucket for Django assets."
+}
+
+output "static_bucket_regional_domain_name" {
+  value       = aws_s3_bucket.buckets["weathergov-${var.env}-static"].bucket_regional_domain_name
+  description = "Static assets bucket origin domain."
 }
 
 output "static_bucket_arn" {

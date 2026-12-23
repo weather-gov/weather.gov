@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 import environs
 from django.core.exceptions import ImproperlyConfigured
+from storages.backends.s3 import S3ManifestStaticStorage
 
 from .base import *  # noqa: F403
 
@@ -104,6 +105,29 @@ LOGIN_URL = "/saml/login"
 WAGTAIL_FRONTEND_LOGIN_URL = LOGIN_URL
 WAGTAILADMIN_LOGIN_URL = LOGIN_URL
 WAGTAILADMIN_BASE_URL = nec_address
+
+
+# S3 static files storage
+class CustomManifestStaticFilesStorage(S3ManifestStaticStorage):
+    """Override manifest storage to support ESM module imports."""
+
+    support_js_module_import_aggregation = True
+
+
+STATIC_BUCKET = env.str("STATIC_BUCKET", "")
+if STATIC_BUCKET:
+    STORAGES["staticfiles"] = {  # noqa: F405 (imported from base.py)
+        "BACKEND": "backend.config.settings.aws.CustomManifestStaticFilesStorage",
+        "OPTIONS": {
+            "location": "public",
+            "bucket_name": STATIC_BUCKET,
+            "object_parameters": {"CacheControl": "public, max-age=86400"},
+            "querystring_auth": False,  # do not send AWSAccessKeyId query params
+        },
+    }
+
+# remove whitenoise
+MIDDLEWARE.remove("whitenoise.middleware.WhiteNoiseMiddleware")  # noqa: F405
 
 # in production, we want to output JSON to the console instead. to do this, we
 # configure a JSON formatter and set all handlers to use this JSON formatter.
