@@ -132,3 +132,22 @@ resource "aws_iam_role_policy" "ecs_scheduler_run_tasks" {
   role   = aws_iam_role.ecs_scheduler.id
   policy = data.aws_iam_policy_document.ecs_scheduler_run_tasks.json
 }
+
+data "aws_iam_policy_document" "static_bucket" {
+  statement {
+    sid       = "AllowCloudFrontOACRead"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.buckets["weathergov-${var.env}-static"].arn}/*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceArn"
+      values   = [var.cloudfront_arn]
+    }
+  }
+}
