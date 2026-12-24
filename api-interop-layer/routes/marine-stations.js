@@ -1,5 +1,6 @@
 import { fetchMarineStations } from "../data/obs/marine.js";
 import { Bundle } from "../data/bundles/BundleCache.js";
+import { BUNDLE_NAME_PATTERN } from "./util.js";
 
 export const method = "GET";
 export const url = "/marine/stations/:zoneId";
@@ -16,7 +17,7 @@ export const schema = {
     properties: {
       bundle: {
         type: "string",
-        pattern: "^[0-9A-Za-z]+$",
+        pattern: BUNDLE_NAME_PATTERN,
       },
       recording: {
         type: "boolean",
@@ -43,6 +44,16 @@ export const handler = async (request) => {
         status: stations?.cause?.statusCode ?? stations?.status ?? 502,
         data: { error },
         error,
+      };
+    }
+
+    if (bundle) {
+      stations["@bundle"] = {
+        name: bundle.name,
+        endpoints: bundle.retrievedEndpoints,
+        notFound: bundle.emptyEndpoints,
+        allReferences: await bundle.getAllReferenceKeys(),
+        recorded: bundle.recordedEndpoints,
       };
     }
     return { data: stations };

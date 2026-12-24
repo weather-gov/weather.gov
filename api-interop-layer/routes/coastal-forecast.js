@@ -1,5 +1,6 @@
 import { getCoastalForecast } from "../data/coastal/index.js";
 import { Bundle } from "../data/bundles/BundleCache.js";
+import { BUNDLE_NAME_PATTERN } from "./util.js";
 
 export const method = "GET";
 export const url = "/coastal/:zoneId/forecast";
@@ -16,7 +17,7 @@ export const schema = {
     properties: {
       bundle: {
         type: "string",
-        pattern: "^[0-9A-Za-z]+$",
+        pattern: BUNDLE_NAME_PATTERN,
       },
       recording: {
         type: "boolean",
@@ -42,6 +43,17 @@ export const handler = async (request) => {
         error,
       };
     }
+
+    if (bundle) {
+      forecast["@bundle"] = {
+        name: bundle.name,
+        endpoints: bundle.retrievedEndpoints,
+        notFound: bundle.emptyEndpoints,
+        allReferences: await bundle.getAllReferenceKeys(),
+        recorded: bundle.recordedEndpoints,
+      };
+    }
+
     return { data: forecast };
   } catch (err) {
     if (err.cause?.statusCode === 403) return { status: 429, error: err };
