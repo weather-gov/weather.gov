@@ -26,21 +26,20 @@ ministack: ministack-registry-setup ministack-images
 [script]
 ministack-registry-setup:
         set -eu
+        # set up a local podman registry.
         setup='
             set -eu
             dir="$HOME/.config/containers/registries.conf.d"
             config="$dir/weathergov-ministack.conf"
             mkdir -p "$dir"
-            if [ -e "$config" ]; then
-                if ! printf "[[registry]]\nlocation = \"localhost:4566\"\ninsecure = true\n" | cmp -s - "$config"; then
-                    echo "Refusing to overwrite existing registry configuration: $config" >&2
-                    exit 1
-                fi
+            # we own this file, so always override it.
+            printf "[[registry]]\nlocation = \"localhost:4566\"\ninsecure = true\n" > "$config"
+            # podman can be run either root or rootless, check for both
+            if [ "$(id -u)" = "0" ]; then
+                systemctl restart podman.service
             else
-                printf "[[registry]]\nlocation = \"localhost:4566\"\ninsecure = true\n" > "$config"
+                systemctl --user restart podman.service
             fi
-            systemctl --user restart podman.service
-            echo "MiniStack HTTP registry configured for this Podman machine user."
         '
         # double escape \{\{ due to just
         if [ "$(podman info --format '{{{{.Host.ServiceIsRemote}}')" = "true" ]; then
@@ -48,6 +47,12 @@ ministack-registry-setup:
         else
             sh -c "$setup"
         fi
+        # verify config.
+        if ! podman info --format '{{{{json .Registries}}' | grep -q '"localhost:4566"'; then
+            echo "error: podman did not load the ministack registry config."
+            exit 1
+        fi
+        echo "ministack http registry configured."
 
 # Assume AWS role for pulling down golden images
 [group("ministack")]
