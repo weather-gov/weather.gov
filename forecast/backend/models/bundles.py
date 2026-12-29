@@ -4,6 +4,7 @@ from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from wagtail.admin.panels import FieldPanel, InlinePanel
 
+from risk_data.models import AbstractRiskData, AbstractRiskErrors
 from spatial.models import AbstractWeatherAlertsCache
 
 
@@ -103,5 +104,60 @@ class BundleAlertSource(AbstractWeatherAlertsCache):
             models.UniqueConstraint(
                 fields=["hash", "bundle"],
                 name="unique_alert_hash_and_bundle"
+            )
+        ]
+
+
+class BundleRiskData(AbstractRiskData):
+    """
+    Represents bundled Risk Data.
+
+    Note that unlike the RiskData model, this version
+    retains the abstract superclass definition of the id
+    field, which is an auto-increment field.
+    """
+
+    # Adds a field linking to the parent bundle
+    bundle = ParentalKey(Bundle, related_name="risk_data_source", on_delete=models.CASCADE)
+
+    # Add a field for a code that represents _either_
+    # the county FIPS code (as a string) or the two-letter
+    # state code
+    code = models.CharField(max_length=5, null=False)
+
+    class Meta: # noqa: D106
+        db_table = "weathergov_bundle_risk_sources"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["code", "bundle"],
+                name="unique_risk_data_bundle"
+            )
+        ]
+
+class BundleRiskErrors(AbstractRiskErrors):
+    """
+    Represents bundled Risk Error information.
+
+    Note that unlike the RiskErrors model, this version
+    retains the abstract superclass definition of the id
+    field, which is an auto-increment field.
+    """
+
+    # Adds a field linking to the parent Bundle
+    bundle = ParentalKey(Bundle, related_name="risk_errors_source", on_delete=models.CASCADE)
+
+    # Add a field for the WFO.
+    # Note that on the plain RiskData model, the id field,
+    # which is the primary key, already corresponds to the WFO.
+    # But here we use an auto-increment field as the pk, so we
+    # need to explicitly add a WFO field
+    wfo = models.CharField(max_length=3, null=False)
+
+    class Meta: # noqa: D106
+        db_table = "weathergov_bundle_risk_error_sources"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["wfo", "bundle"],
+                name="unique_risk_error_bundle"
             )
         ]

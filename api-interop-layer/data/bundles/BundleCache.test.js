@@ -1,9 +1,10 @@
 import sinon from "sinon";
 import { expect } from "chai";
 import quibble from "quibble";
+import { replaceTimestamps } from "./timestamp-utils.js";
 
 describe("Bundle class tests", () => {
-  let sandbox, mockDBClient, mockGetDBClient, Bundle;
+  let sandbox, mockDBClient, mockGetDBClient, processTimestamps, Bundle;
 
   before(async () => {
     sandbox = sinon.createSandbox();
@@ -14,7 +15,13 @@ describe("Bundle class tests", () => {
       return mockDBClient;
     };
 
+    processTimestamps = sandbox.stub();
+
     await quibble.esm("../db.js", {}, mockGetDBClient);
+    await quibble.esm("./timestamp-utils.js", {
+      replaceTimestamps,
+      processTimestamps,
+    });
 
     const module = await import("./BundleCache.js");
     Bundle = module.Bundle;
@@ -23,6 +30,7 @@ describe("Bundle class tests", () => {
   beforeEach(() => {
     sandbox.resetBehavior();
     sandbox.resetHistory();
+    processTimestamps.callsFake((arg) => arg);
   });
 
   after(async () => {
@@ -214,6 +222,111 @@ describe("Bundle class tests", () => {
       bundle.shouldRecord = true;
 
       expect(bundle.shouldPlayback).to.be.false;
+    });
+  });
+
+  describe("#getBundleIdOrCreate", () => {
+    it("immediately returns the existing id, if the bundle already exists", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getBundleId");
+      bundle.getBundleId.resolves(55);
+      sandbox.spy(bundle, "createBundle");
+
+      const actual = await bundle.getBundleIdOrCreate();
+
+      expect(bundle.createBundle.callCount).to.equal(0);
+      expect(actual).to.equal(55);
+    });
+
+    it("attempts to create the bundle when it can't retrieve the id", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getBundleId");
+      bundle.getBundleId.resolves(null);
+      sandbox.stub(bundle, "createBundle");
+      bundle.createBundle.resolves({ rows: [{ id: 56 }] });
+
+      const actual = await bundle.getBundleIdOrCreate();
+
+      expect(bundle.createBundle.calledWith("test")).to.be.true;
+      expect(actual).to.equal(56);
+    });
+
+    it("returns null when neither bundle id retrieval nor creation succeed", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getBundleId");
+      sandbox.stub(bundle, "createBundle");
+      bundle.getBundleId.resolves(null);
+      bundle.createBundle.resolves({ rows: [] });
+
+      const actual = await bundle.getBundleIdOrCreate();
+
+      expect(actual).to.be.null;
+    });
+  });
+
+  describe("#getRiskSourceByFIPS", () => {
+    it("returns null when the query is empty", async () => {
+      const bundle = new Bundle("test");
+      mockDBClient.query.resolves({ rows: [] });
+
+      const actual = await bundle.getRiskSourceByFIPS("11111");
+
+      expect(actual).to.be.null;
+    });
+
+    it("returns only the data from the first row of any results", async () => {
+      const bundle = new Bundle("test");
+      mockDBClient.query.resolves({
+        rows: [{ data: "hello" }, { data: "world!" }],
+      });
+
+      const expected = "hello";
+      const actual = await bundle.getRiskSourceByFIPS("11111");
+
+      expect(actual).to.equal(expected);
+    });
+
+    it("calls processTimestamps on the result when present", async () => {
+      const bundle = new Bundle("test");
+      mockDBClient.query.resolves({
+        rows: [{ data: "hi" }],
+      });
+      processTimestamps.callsFake((obj) => obj);
+
+      await bundle.getRiskSourceByFIPS("11111");
+
+      expect(processTimestamps.calledWith("hi")).to.be.true;
+    });
+  });
+
+  describe("#recordRiskByFIPS", () => {
+    it("throws an error if it could not find a valid bundle id", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getBundleIdOrCreate");
+      bundle.getBundleIdOrCreate.resolves(null);
+
+      let didThrow = false;
+      try {
+        await bundle.recordRuiskByFIPS("11111", {});
+      } catch {
+        didThrow = true;
+      }
+
+      expect(didThrow).to.equal(true, "Expected an error to be thrown!");
+    });
+
+    it("replaces the timestamps on the data before saving it", async () => {
+      const bundle = new Bundle("test");
+      sandbox.stub(bundle, "getBundleId");
+      bundle.getBundleId.resolves(2);
+      const exampleData = {
+        timestamp: "2026-12-08T10:44:00-05:00",
+      };
+
+      await bundle.recordRiskByFIPS("11111", exampleData);
+
+      const callArgs = mockDBClient.query.getCall(0).args;
+      expect(callArgs[1][0].timestamp).to.include("date:");
     });
   });
 });
