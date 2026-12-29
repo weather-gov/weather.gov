@@ -65,7 +65,7 @@ run-nec-django-post-deploy-dev:
   script:
     - !reference [.config_assume_role]
     - ./.gitlab/nec/scripts/django-task.sh migrate
-    - STATIC_BUCKET=weathergov-dev-static ./.gitlab/nec/scripts/django-task.sh collectstatic --noinput
+    - STATIC_BUCKET=weathergov-dev-static ./.gitlab/nec/scripts/django-task.sh collectstatic
   needs:
     - job: terraform-apply-nec-infra-dev
   resource_group: nec-infra-dev

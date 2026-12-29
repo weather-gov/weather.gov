@@ -9,6 +9,16 @@ die() {
 	exit 1
 }
 
+usage() {
+	echo "usage: $0 [--ministack]"
+	echo
+	echo "  migrate: Apply Django migrations"
+	echo "  collectstatic: Generate static assets"
+	echo "  loadspatial: Load spatial shapefiles from S3"
+	echo "  loadgridpoints: Load grid points from S3"
+	exit 1
+}
+
 # due to how ministack works, we have to re-inject mock credentials to the task
 # itself so that the task can hit ministack resources.
 MINISTACK=false
@@ -17,36 +27,73 @@ if [ "${1:-}" = "--ministack" ]; then
 	shift
 fi
 
-[ "$#" -gt 0 ] || die "usage: $0 [--ministack] <./manage.py args>"
-DESCRIPTION="manage.py $*"
+[ "$#" -eq 1 ] || usage
 
-# split apart the django management command into quoted strings.
-COMMAND_STRINGS='"python3", "manage.py"'
-for arg in "$@"; do
-	COMMAND_STRINGS="${COMMAND_STRINGS}, \"${arg}\""
-done
+COMMAND=""
+ENVIRONMENT_VARS="[]"
 
-# environment variables for the task itself.
-ENVIRONMENT_VARS=""
+set_command() {
+	local arr=("$@")
+	COMMAND=$(jq -n '$ARGS.positional' --args -- "${arr[@]}")
+}
 
-# inject STATIC_BUCKET if extant.
-if [ -n "${STATIC_BUCKET:-}" ]; then
-	ENVIRONMENT_VARS="{\"name\": \"STATIC_BUCKET\", \"value\": \"${STATIC_BUCKET}\"}"
-fi
+push_env_var() {
+	local name=$1
+	local value=${2:-}
+	[ -n "${!name:-}" ] || [ -n "$value" ] || die "environment variable $name is unset without a default value"
+	[ -n "$value" ] || value="${!name}"
+	# re-evaluate the list of environment variables in jq and append the new
+	# dictionary. since the default bash in macos does not support associative
+	# arrays, we instead update a JSON string for each add'l env var.
+	local env
+	env=$(jq -n --arg name "$name" --arg value "$value" '{name: $name, value: $value}')
+	ENVIRONMENT_VARS=$(echo "$ENVIRONMENT_VARS" | jq --argjson item "$env" '. += [$item]')
+}
 
-# inject ministack mock credentials if needed.
+# process the arguments: set the command and add env vars as appropriate.
+
+# ministack requires custom env vars to be passed to the task.
 if [ "$MINISTACK" = true ]; then
-	[ -z "$ENVIRONMENT_VARS" ] || ENVIRONMENT_VARS="${ENVIRONMENT_VARS}, "
-	ENVIRONMENT_VARS="${ENVIRONMENT_VARS}{\"name\": \"AWS_ENDPOINT_URL\", \"value\": \"http://ministack:4566\"}"
-	ENVIRONMENT_VARS="${ENVIRONMENT_VARS}, {\"name\": \"AWS_ACCESS_KEY_ID\", \"value\": \"mock_key\"}"
-	ENVIRONMENT_VARS="${ENVIRONMENT_VARS}, {\"name\": \"AWS_SECRET_ACCESS_KEY\", \"value\": \"mock_secret\"}"
+	push_env_var "AWS_ENDPOINT_URL" "http://ministack:4566"
+	push_env_var "AWS_ACCESS_KEY_ID" "mock_key"
+	push_env_var "AWS_SECRET_ACCESS_KEY" "mock_secret"
 fi
 
-if [ -n "$ENVIRONMENT_VARS" ]; then
-	ENVIRONMENT_VARS=", \"environment\": [${ENVIRONMENT_VARS}]"
-fi
+# allow list the task commands that we can run. additionally make sure the
+# requisite env vars are passed in for each command.
+case $1 in
+"migrate")
+	cmd=("python3" "manage.py" "migrate")
+	set_command "${cmd[@]}"
+	;;
+"collectstatic")
+	cmd=("python3" "manage.py" "collectstatic" "--noinput")
+	set_command "${cmd[@]}"
+	push_env_var "STATIC_BUCKET"
+	;;
+"loadspatial")
+	cmd=("python3" "manage.py" "loadspatial" "--s3")
+	set_command "${cmd[@]}"
+	push_env_var "STATIC_BUCKET"
+	die "not supported yet"
+	;;
+"loadgridpoints")
+	cmd=("python3" "manage.py" "loadgridpoints" "--s3")
+	set_command "${cmd[@]}"
+	push_env_var "STATIC_BUCKET"
+	die "not supported yet"
+	;;
+*)
+	usage
+	;;
+esac
 
-CONTAINER="{\"containerOverrides\": [{\"name\": \"django\", \"command\": [${COMMAND_STRINGS}]${ENVIRONMENT_VARS}}]}"
+CONTAINER=$(jq -n --arg name "django" \
+	--argjson command "$COMMAND" \
+	--argjson environment "$ENVIRONMENT_VARS" \
+	'{containerOverrides: [{ name: $name, command: $command, environment: $environment }] }')
+
+DESCRIPTION="[$1]"
 
 # to invoke an ecs run-task, first we need the VPC, subnets, and security group.
 # the filters mirror terraform (see: network.tf).
@@ -109,7 +156,7 @@ echo "${DESCRIPTION}: task ${TASK_ID} stopped"
 RESULT=$(aws ecs describe-tasks \
 	--cluster "weathergov-dev" \
 	--tasks "$TASK_ARN" \
-	--query '[tasks[0].containers[0].exitCode, tasks[0].stoppedReason]' \
+	--query "[tasks[0].containers[?name=='django'].exitCode | [0], tasks[0].stoppedReason]" \
 	--output text)
 EXIT_CODE=$(printf '%s' "$RESULT" | cut -f1)
 STOPPED_REASON=$(printf '%s' "$RESULT" | cut -f2)
