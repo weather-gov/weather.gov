@@ -146,7 +146,7 @@ ministack-collectstatic:
       AWS_SECRET_ACCESS_KEY=mock_secret \
       AWS_DEFAULT_REGION=us-east-1 \
       STATIC_BUCKET=weathergov-dev-static \
-      ./.gitlab/nec/scripts/django-task.sh --ministack collectstatic --noinput
+      ./.gitlab/nec/scripts/django-task.sh --ministack collectstatic
 
 # Run spatial data migrations
 [group("ministack")]
