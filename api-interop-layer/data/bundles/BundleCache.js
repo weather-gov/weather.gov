@@ -56,7 +56,8 @@ const CREATE_BUNDLE_SQL = `
 INSERT INTO weathergov_bundles
 (name, description)
 VALUES ($1, $2)
-ON CONFLICT DO NOTHING;
+ON CONFLICT DO NOTHING
+RETURNING id;
 `;
 
 // This query will overwrite on "conflict" for the uniqueness
@@ -84,10 +85,34 @@ DO UPDATE SET
 RETURNING id, alertjson;
 `;
 
+const RECORD_RISK_BY_FIPS_SQL = `
+INSERT INTO weathergov_bundle_risk_sources
+(data, code, bundle_id)
+VALUES($1, $2, $3)
+ON CONFLICT ON CONSTRAINT unique_risk_data_bundle
+DO UPDATE SET
+(data, code) = (EXCLUDED.data, EXCLUDED.code)
+RETURNING id;
+`;
+
 const UPDATE_ALERTJSON_SQL = `
 UPDATE weathergov_bundle_alert_sources
 SET alertjson = $1
 WHERE id = $2;
+`;
+
+const COUNTY_INFO_SQL = `
+SELECT county.countyname AS name, county.countyfips AS fips, cwas.wfo AS wfo FROM
+weathergov_geo_counties AS county
+JOIN weathergov_geo_cwas AS cwas ON cwas.id=county.primarywfo_id
+WHERE county.countyfips = $1;
+`;
+
+const RISK_DATA_SQL = `
+SELECT bundle.name AS bundlename, source.data AS data  FROM
+weathergov_bundles AS bundle
+JOIN weathergov_bundle_risk_sources AS source ON bundle.id=source.bundle_id
+WHERE bundle.name = $1 AND source.code = $2;
 `;
 
 export class Bundle {
@@ -122,6 +147,34 @@ export class Bundle {
     return processTimestamps(data);
   }
 
+  async getRiskSourceByFIPS(fips) {
+    const conn = await getDBClient();
+    const result = await conn.query(RISK_DATA_SQL, [this.name, fips]);
+    if (result.rows.length === 0) {
+      return null;
+    }
+
+    return processTimestamps(result.rows[0].data);
+  }
+
+  async recordRiskByFIPS(fips, data) {
+    const bundleId = await this.getBundleIdOrCreate();
+    if (bundleId === null) {
+      const err = new Error(`Could not find an id for bundle ${this.name}`);
+      err.error = true;
+      throw err;
+    }
+
+    // Modify the timestamps in the incoming data
+    const modifiedData = replaceTimestamps(data);
+
+    const conn = await getDBClient();
+
+    await conn.query(RECORD_RISK_BY_FIPS_SQL, [modifiedData, fips, bundleId]);
+
+    this.recordedEndpoints.push(`risk://fips/${fips}`);
+  }
+
   async getAllReferenceKeys() {
     const conn = await getDBClient();
     const result = await conn.query(GET_ALL_REFERENCE_KEYS_SQL, [this.name]);
@@ -132,6 +185,20 @@ export class Bundle {
     const conn = await getDBClient();
     const result = await conn.query(CREATE_BUNDLE_SQL, [name, description]);
     return result;
+  }
+
+  async getBundleIdOrCreate() {
+    const existing = await this.getBundleId();
+    if (existing !== null) {
+      return existing;
+    }
+
+    // Otherwise, we need to create the bundle
+    const result = await this.createBundle(this.name);
+    if (result.rows.length) {
+      return result.rows[0].id;
+    }
+    return null;
   }
 
   async getBundleId() {
@@ -145,7 +212,14 @@ export class Bundle {
 
   async recordAlerts(alertIds) {
     const conn = await getDBClient();
-    const bundleId = await this.getBundleId();
+    const bundleId = await this.getBundleIdOrCreate();
+    if (bundleId === null) {
+      const err = new Error(
+        `Could not get or create id for bundle named ${this.name}`,
+      );
+      err.error = true;
+      return err;
+    }
     alertIds.forEach(async (id) => {
       try {
         // Copy the data from the real alerts table to the bundle table,

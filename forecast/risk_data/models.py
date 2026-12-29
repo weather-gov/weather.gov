@@ -2,7 +2,19 @@ from django.db import models
 from django.db.models import JSONField
 
 
-class RiskData(models.Model): # noqa: DJ008
+class AbstractRiskData(models.Model): # noqa: DJ008
+    """Abstract class for processed risk data."""
+
+    # Note: auto-increment id field is assumed as usual.
+    # Subclasses can override that field definition as needed.
+
+    data = JSONField()
+
+    class Meta: # noqa: D106
+        abstract = True
+
+
+class RiskData(AbstractRiskData): # noqa: DJ008
     """
     Processed risk data.
 
@@ -14,13 +26,24 @@ class RiskData(models.Model): # noqa: DJ008
     # The id will either be a string representation of a 5-digit county
     # FIPS code or the two-letter abbreviation for a state or territory
     id = models.CharField(max_length=5, primary_key=True, null=False)
-    data = JSONField()
 
     class Meta:  # noqa: D106
         db_table = "weathergov_risk_data"
 
 
-class RiskErrors(models.Model): # noqa: DJ008
+class AbstractRiskErrors(models.Model): # noqa: DJ008
+    """Abstract class for risk errors."""
+
+    # Note: auto-increment id field is assumed as usual,
+    # and subclasses can override that field definition as needed
+
+    is_error = models.BooleanField(default=False)
+
+    class Meta: # noqa: D106
+        abstract = True
+
+
+class RiskErrors(AbstractRiskErrors): # noqa: DJ008
     """
     Represents WFO-level errors for fetching risk data.
 
@@ -31,7 +54,6 @@ class RiskErrors(models.Model): # noqa: DJ008
 
     # The id here is the WFO code
     id = models.CharField(max_length=3, primary_key=True, null=False)
-    is_error = models.BooleanField(default=False)
 
     class Meta: # noqa: D106
         db_table = "weathergov_risk_wfo_errors"
