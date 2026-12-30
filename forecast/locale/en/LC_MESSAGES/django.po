@@ -1512,6 +1512,12 @@ msgstr "Toggle the dropdown list"
 msgid "coastal.heading.coming.01"
 msgstr "Coastal zone forecast coming soon."
 
+msgid "coastal.map.coming.01"
+msgstr "Coastal area map coming soon."
+
+msgid "coastal.observations.coming.01"
+msgstr "Coastal observation data coming soon."
+
 msgid "coastal.label.alerts.01"
 msgstr "Alerts"
 
@@ -1589,6 +1595,33 @@ msgstr "Coastal Flooding"
 
 msgid "coastal.area-resources.buoy-center.01"
 msgstr "National Data Buoy Center"
+
+msgid "coastal.heading.observations.01"
+msgstr "Observation Data"
+
+msgid "coastal.observations.no-data.01"
+msgstr "No available observation data from the selected source."
+
+msgid "coastal.conditions.helper-text.01"
+msgstr "Select a data type to see observed conditions in your coastal zone and the surrounding area."
+
+msgid "coastal.conditions.label.01"
+msgstr "Select Condition"
+
+msgid "coastal.observations.helper-text.01"
+msgstr "Select a point on the map or a data source in the menu to see observation data"
+
+msgid "coastal.observations.label.01"
+msgstr "Select Observation Source"
+
+msgid "coastal.observations.select-placeholder.01"
+msgstr "- Select -"
+
+msgid "coastal.observations.no-sources.01"
+msgstr "No available observation sources for this zone."
+
+msgid "coastal.observations.view-all.01"
+msgstr "See all buoy observation data"
 
 msgid "error.non-critical.01"
 msgstr "There was an error loading {component}. Please wait a moment and try refreshing the page."

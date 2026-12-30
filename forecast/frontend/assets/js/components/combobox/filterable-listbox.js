@@ -139,14 +139,13 @@ export default class FilterableListbox extends Listbox {
    * aforementioned selected item is not filtered out.
    */
   selectItem(element) {
-    if (!element) {
-      return super.selectItem(element);
-    }
     if (this._cachedItems) {
-      const selectionIndex = element.dataset.optionIndex;
+      // Clearing the selection must also update the cached options.
+      const selectionIndex = element?.dataset.optionIndex;
       Array.from(this._cachedItems.querySelectorAll(`[role="option"]`)).forEach(
         (option) => {
           if (
+            element &&
             option.matches(
               `[role="option"][data-option-index="${selectionIndex}"]`,
             )
@@ -160,7 +159,9 @@ export default class FilterableListbox extends Listbox {
     }
 
     super.selectItem(element);
-    this.clearFilter();
+    if (element) {
+      this.clearFilter();
+    }
   }
 
   get isFiltered() {

@@ -8,7 +8,7 @@ from freezegun import freeze_time
 
 import spatial.models as spatial
 from backend.models import WFO, Region
-from backend.views.coastal import _get_coastal_alerts
+from backend.views.coastal import CONDITION_KEY_MAPPING, _get_coastal_alerts
 
 
 class TestCoastalViews(TestCase):
@@ -228,6 +228,13 @@ class TestCoastalViews(TestCase):
         self.assertEqual(response.context["zone_id"], "AMZ999")
         self.assertEqual(response.context["wfo"], self.wfo)
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["selected_condition"], CONDITION_KEY_MAPPING[0])
+        self.assertContains(response, 'name="condition" value="temperature"')
+        self.assertContains(response, 'value="Air temperature (°F)"')
+        self.assertIsNone(response.context["selected_source"])
+        for source in response.context["sources"]:
+            self.assertRegex(response.content.decode(),
+            rf'data-value="{source["station_id"]}"\s+aria-selected="false"')
 
     @freeze_time("2024-09-01T13:00:00Z")
     def test_alerts_and_forecast_use_sorted_local_zone_alerts(self):
