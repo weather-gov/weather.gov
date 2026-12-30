@@ -1,5 +1,6 @@
 locals {
-  static_bucket_arn = aws_s3_bucket.buckets["weathergov-${var.env}-static"].arn
+  static_bucket_arn       = aws_s3_bucket.buckets["weathergov-${var.env}-static"].arn
+  data_sources_bucket_arn = aws_s3_bucket.buckets["weathergov-${var.env}-data-sources"].arn
 }
 
 data "aws_iam_policy_document" "ecs_tasks_assume" {
@@ -171,9 +172,9 @@ resource "aws_iam_role" "ecs_task_django" {
 
 data "aws_iam_policy_document" "ecs_task_django_static" {
   statement {
-    sid       = "ListStaticBucket"
+    sid       = "ListBuckets"
     actions   = ["s3:ListBucket"]
-    resources = [local.static_bucket_arn]
+    resources = [local.static_bucket_arn, local.data_sources_bucket_arn]
   }
 
   statement {
@@ -183,7 +184,7 @@ data "aws_iam_policy_document" "ecs_task_django_static" {
       "s3:PutObject",
       "s3:DeleteObject",
     ]
-    resources = ["${local.static_bucket_arn}/*"]
+    resources = ["${local.static_bucket_arn}/*", "${local.data_sources_bucket_arn}/*"]
   }
 }
 
