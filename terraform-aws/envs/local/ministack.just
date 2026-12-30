@@ -119,7 +119,8 @@ ministack-sync-shapefiles:
     unset AWS_PROFILE AWS_DEFAULT_PROFILE
     export TF_DATA_DIR="$PWD/.terraform"
     DATA_BUCKET_NAME="$(terraform output -raw data_bucket_name)"
-    aws s3 sync "{{justfile_directory()}}/terraform-aws/envs/local/mock_data" "s3://${DATA_BUCKET_NAME}/shapefiles/" \
+    # you need the spatial cache pre-filled via regular loadspatial commands, otherwise syncing won't work
+    aws s3 sync "{{ justfile_directory() }}/forecast/spatial/management/commands/__cache/" "s3://${DATA_BUCKET_NAME}/shapefiles/" \
         --endpoint-url http://localhost:4566 --exclude "*" --include "*.zip"
 
 # Replace ministack default images for postgis support
@@ -157,7 +158,13 @@ ministack-collectstatic:
 [group("ministack")]
 ministack-load-spatial:
     just ministack-env django >"{{ justfile_directory() }}/.env.django.dev"
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.dev.yml" run --rm --no-deps --user root web python manage.py loadspatial
+    # note that we need to pass in http://ministack so it resolves inside podman
+    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.dev.yml" run \
+      --rm --no-deps --user root \
+      -e AWS_ENDPOINT_URL=http://ministack:4566 \
+      -e AWS_SECRET_ACCESS_KEY=mock_secret \
+      -e AWS_ACCESS_KEY_ID=mock_key \
+      web python manage.py loadspatial --s3
 
 # Push all prod images to the ministack ECR repositories.
 # Before you run this, make sure you've set Podman to use http for the local registry

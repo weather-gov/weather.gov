@@ -43,6 +43,8 @@ __bad_places = [
 def __load_from_shapefile(  # noqa: PLR0913
     model,
     url,
+    s3,
+    s3_key,
     type,
     callback_get_unique,
     callback_get_unique_query,
@@ -51,7 +53,7 @@ def __load_from_shapefile(  # noqa: PLR0913
     logger.info(f"loading {type}")
 
     table = model._meta.db_table
-    shapefile = get_shapefile(url)
+    shapefile = get_shapefile(url, s3, s3_key)
 
     # Shapefiles do not support multipolygon features. Instead, a single
     # entity may have multiple features. Our database does support
@@ -101,7 +103,7 @@ def __load_from_shapefile(  # noqa: PLR0913
     logger.info(f"  :: loaded {str(model.objects.count())} entities")
 
 
-def load_states(force=False):
+def load_states(force=False, s3=False):
     """Load state data."""
     if WeatherStates.objects.count() and not force:
         logger.info("States are already loaded. Pass --force to re-create.")
@@ -127,6 +129,8 @@ def load_states(force=False):
     __load_from_shapefile(
         model=WeatherStates,
         url="https://www.weather.gov/source/gis/Shapefiles/County/s_16ap26.zip",
+        s3=s3,
+        s3_key="shapefiles/s_16ap26.zip",
         type="states",
         callback_get_unique=getid,
         callback_get_unique_query=getquery,
@@ -134,7 +138,7 @@ def load_states(force=False):
     )
 
 
-def load_cwas(force=False):
+def load_cwas(force=False, s3=False):
     """Load county warning area data."""
     if WeatherCountyWarningAreas.objects.count() and not force:
         logger.info("CWAs are already loaded. Pass --force to re-create.")
@@ -160,6 +164,8 @@ def load_cwas(force=False):
     __load_from_shapefile(
         model=WeatherCountyWarningAreas,
         url="https://www.weather.gov/source/gis/Shapefiles/WSOM/w_16ap26.zip",
+        s3=s3,
+        s3_key="shapefiles/w_16ap26.zip",
         type="county warning area",
         callback_get_unique=getid,
         callback_get_unique_query=getquery,
@@ -212,7 +218,7 @@ def __get_countyname(feature):
     return countyname
 
 
-def load_counties(force=False):
+def load_counties(force=False, s3=False):
     """Load county data."""
     if WeatherCounties.objects.count() and not force:
         logger.info("Counties are already loaded. Pass --force to re-create.")
@@ -243,7 +249,9 @@ def load_counties(force=False):
             dst=timezone == timezone.upper(),
             # The shapefile timezones are 1- or 2-digit codes, but we want
             # the IANA timezones instead, so grab those.
-            timezone=STATE_TO_IANA_TZ_OVERRIDE.get(feature.get("STATE"), SHAPE_TZ_TO_IANA[timezone[:1].upper()]),
+            timezone=STATE_TO_IANA_TZ_OVERRIDE.get(
+                feature.get("STATE"), SHAPE_TZ_TO_IANA[timezone[:1].upper()]
+            ),
             shape=GEOSGeometry(feature.geom.json),
         )
 
@@ -273,6 +281,8 @@ def load_counties(force=False):
     __load_from_shapefile(
         model=WeatherCounties,
         url="https://www.weather.gov/source/gis/Shapefiles/County/c_16ap26.zip",
+        s3=s3,
+        s3_key="shapefiles/c_16ap26.zip",
         type="counties",
         callback_get_unique=getid,
         callback_get_unique_query=getquery,
@@ -343,7 +353,7 @@ def __join_marine_zones_to_border_states():
     logger.info("loaded %s marine zone border states entities", links_created)
 
 
-def load_zones(force=False):
+def load_zones(force=False, s3=False):
     """Load zone data."""
     if WeatherZone.objects.count() and not force:
         logger.info("Zones are already loaded. Pass --force to re-create.")
@@ -352,24 +362,34 @@ def load_zones(force=False):
     WeatherZone.objects.all().delete()
 
     zonetypes = [
-        ["forecast", "https://www.weather.gov/source/gis/Shapefiles/WSOM/z_16ap26.zip"],
-        ["fire", "https://www.weather.gov/source/gis/Shapefiles/WSOM/fz16ap26.zip"],
+        [
+            "forecast",
+            "https://www.weather.gov/source/gis/Shapefiles/WSOM/z_16ap26.zip",
+            "shapefiles/z_16ap26.zip",
+        ],
+        [
+            "fire",
+            "https://www.weather.gov/source/gis/Shapefiles/WSOM/fz16ap26.zip",
+            "shapefiles/fz16ap26.zip",
+        ],
         [
             "marine:coastal",
             "https://www.weather.gov/source/gis/Shapefiles/WSOM/mz16ap26.zip",
+            "shapefiles/mz16ap26.zip",
         ],
         [
             "marine:offshore",
             "https://www.weather.gov/source/gis/Shapefiles/WSOM/oz16ap26.zip",
+            "shapefiles/oz16ap26.zip",
         ],
     ]
 
-    for type, url in zonetypes:
+    for type, url, filename in zonetypes:
         # Use type=type as a default argument to bind the loop variable to the
-                # function. Otherwise we get a B023 lint error.
-                # https://docs.astral.sh/ruff/rules/function-uses-loop-variable/
+        # function. Otherwise we get a B023 lint error.
+        # https://docs.astral.sh/ruff/rules/function-uses-loop-variable/
         def get_zone_code(feature, type=type):
-            return(
+            return (
                 feature.get("ID")
                 # Unlike forecast zones, marine zones have fully-qualified IDs, so
                 # we just don't need to build the zone ID.
@@ -379,9 +399,10 @@ def load_zones(force=False):
                 # build up a globally-unique zone ID ourselves.
                 else f"{feature.get('STATE')}Z{feature.get('ZONE')}"
             )
+
         def getid(feature, type=type):
             # Id Stores the API URI for the zone
-            zone_type = "fire" if type=="fire" else "forecast"
+            zone_type = "fire" if type == "fire" else "forecast"
             # This URI should match the zone IDs returned by the API.
             return f"https://api.weather.gov/zones/{zone_type}/{get_zone_code(feature, type)}"
 
@@ -409,6 +430,8 @@ def load_zones(force=False):
         __load_from_shapefile(
             model=WeatherZone,
             url=url,
+            s3=s3,
+            s3_key=filename,
             type=f"{type} zones",
             callback_get_unique=getid,
             callback_get_unique_query=getquery,
@@ -537,7 +560,11 @@ def load_places(force=False):
             # For everywhere else, it's a numeric code, but it turns out in
             # those cases, the country code is the appropriate "state"
             # abbreviation, so use that.
-            place.state = csv_place["state"] if csv_place["country"] == "US" else csv_place["country"]
+            place.state = (
+                csv_place["state"]
+                if csv_place["country"] == "US"
+                else csv_place["country"]
+            )
 
             # Create a WKT string in order to create the geometry. We may
             # also use this WKT string for a county lookup later on.
@@ -562,7 +589,9 @@ def load_places(force=False):
             place.save()
 
         # Update the timestamp for this table in the metadata
-        WeatherSpatialMetadata.objects.update_or_create(table=WeatherPlace._meta.db_table)
+        WeatherSpatialMetadata.objects.update_or_create(
+            table=WeatherPlace._meta.db_table
+        )
 
     except Exception:
         model = WeatherPlace

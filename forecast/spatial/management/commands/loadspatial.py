@@ -20,14 +20,15 @@ class Command(BaseCommand):
     def version_1(self, load_options):
         """Load version 1 of spatial data."""
         force = load_options["force"]
+        s3 = load_options["s3"]
         if load_options["states"] or load_options["all"]:
-            load_states(force=force)
+            load_states(force=force, s3=s3)
         if load_options["cwas"] or load_options["all"]:
-            load_cwas(force=force)
+            load_cwas(force=force, s3=s3)
         if load_options["counties"] or load_options["all"]:
-            load_counties(force=force)
+            load_counties(force=force, s3=s3)
         if load_options["zones"] or load_options["all"]:
-            load_zones(force=force)
+            load_zones(force=force, s3=s3)
         if load_options["places"] or load_options["all"]:
             load_places(force=force)
 
@@ -91,6 +92,13 @@ class Command(BaseCommand):
             type=str,
             help="Path to the .gpkg file",
         )
+        parser.add_argument(
+            "--s3",
+            action="store_true",
+            dest="s3",
+            default=False,
+            help="Pull data sources from S3.",
+        )
 
     def handle(self, *args, **options):
         """Handle the loadspatial management command."""
@@ -109,6 +117,7 @@ class Command(BaseCommand):
             and not options["gridpoints"],
             "force": options["force"],
             "cleanup": options["cleanup"],
+            "s3": options["s3"],
         }
 
         os.makedirs(cache_path, exist_ok=True)

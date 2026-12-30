@@ -1,13 +1,20 @@
+import logging
 import os
 import re
 from urllib.parse import urlparse
 from zipfile import ZipFile
 
+import boto3
 import requests
+from botocore.exceptions import ClientError
 from django.contrib.gis.gdal import DataSource
 from django.contrib.gis.utils import LayerMapping
 
+logger = logging.getLogger(__name__)
 cache_path = os.path.dirname(os.path.realpath(__file__)) + "/__cache/"
+
+DATA_BUCKET_NAME = os.environ.get("DATA_BUCKET_NAME", "weathergov-dev-data-sources")
+
 
 # A list of files added to the cache.
 __cached_files = []
@@ -93,19 +100,48 @@ def unzip_cache(filename):
         [__cached_files.append(file) for file in zip.namelist()]
 
 
-def get_shapefile(url):
-    """Download a shapefile from a URL, if necessary, unzip it, and load it into a reader."""
+def __download_from_http(url, fullpath):
+    logger.info("Pulling from HTTP")
+    with requests.get(url, stream=True, timeout=10) as response:
+        response.raise_for_status()
+        with open(fullpath, "wb") as file:
+            for chunk in response.iter_content(chunk_size=8192):
+                file.write(chunk)
+
+
+def __download_from_s3(s3_key, fullpath):
+    logger.info("Pulling from S3")
+    kwargs = {
+        "region_name": os.environ.get(
+            "AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1")
+        )
+    }
+    # needed for ministack.
+    endpoint_url = os.environ.get("AWS_ENDPOINT_URL")
+    if endpoint_url:
+        kwargs["endpoint_url"] = endpoint_url
+
+    client = boto3.client("s3", **kwargs)
+    try:
+        client.head_object(Bucket=DATA_BUCKET_NAME, Key=s3_key)
+    except ClientError as error:
+        error_code = error.response.get("Error", {}).get("Code")
+        if error_code not in {"404", "NoSuchBucket", "NoSuchKey"}:
+            raise
+    client.download_file(Bucket=DATA_BUCKET_NAME, Key=s3_key, Filename=fullpath)
+
+
+def get_shapefile(url, s3=False, s3_key=None):
+    """Download a shapefile from either HTTP or S3."""
     filename = os.path.basename(urlparse(url).path)
     fullpath = cache_path + filename
 
     if not os.path.isfile(fullpath):
-        with requests.get(url, stream=True, timeout=10) as r:
-            r.raise_for_status()
-            with open(fullpath, "wb") as f:
-                for chunk in r.iter_content(chunk_size=8192):
-                    f.write(chunk)
-            # Keep track of any files we download, for cleanup purposes
-            __cached_files.append(filename)
+        if s3:
+            __download_from_s3(s3_key, fullpath)
+        else:
+            __download_from_http(url, fullpath)
+        __cached_files.append(filename)
 
     unzip_cache(os.path.basename(fullpath))
     return DataSource(re.sub(r"\.zip$", ".shp", fullpath))
