@@ -39,7 +39,6 @@ describe("Listbox component tests", () => {
     await import("../../assets/js/components/combobox/filterable-listbox.js");
   });
 
-
   describe("#getFilterSource", () => {
     let sandbox, methodSpy;
     before(() => {
@@ -60,7 +59,7 @@ describe("Listbox component tests", () => {
 
       const filterSource = listbox.getFilterSource();
       await wait(50);
-      
+
       expect(filterSource).to.exist;
 
       expect(methodSpy.callCount).to.equal(1);
@@ -108,10 +107,25 @@ describe("Listbox component tests", () => {
       addedItem.textContent = "Sixth option";
       listbox.append(addedItem);
       expect(listbox.querySelector(`[id="sixth"]`)).to.exist;
-      
+
       listbox.clearFilter();
 
       expect(listbox.querySelector(`[id="sixth"]`)).to.not.exist;
+    });
+  });
+
+  // Clearing must update the cached source too.
+  describe("#selectItem with no selection", () => {
+    it("does not restore a selected option that was filtered out", async () => {
+      document.body.innerHTML = exampleMarkup;
+      const listbox = document.getElementById("listbox");
+      await wait(50);
+      listbox.selectItem(listbox.querySelector("#first"));
+      listbox.filterText("second");
+      listbox.selectItem(null);
+      listbox.filterText("");
+      expect(listbox.selection).to.be.null;
+      expect(listbox.querySelectorAll('[role="option"]')).to.have.length(5);
     });
   });
 
@@ -131,27 +145,20 @@ describe("Listbox component tests", () => {
 
     it("will remove any options that don't have 'd' in the text", () => {
       const listbox = document.getElementById("listbox");
-      const expectedToHave = [
-        "second",
-        "third"
-      ];
-      const expectedToNotHave = [
-        "first",
-        "fourth",
-        "fifth"
-      ];
+      const expectedToHave = ["second", "third"];
+      const expectedToNotHave = ["first", "fourth", "fifth"];
 
       listbox.filterText("d");
 
       // We expect the listbox to have the options with 'd' in
       //  the text
-      expectedToHave.forEach(id => {
+      expectedToHave.forEach((id) => {
         expect(listbox.querySelector([`[id="${id}"]`])).to.exist;
       });
 
       // We expect the listbox to no longer contain options
       // without 'd' in the text
-      expectedToNotHave.forEach(id => {
+      expectedToNotHave.forEach((id) => {
         expect(listbox.querySelector(`[id="${id}"]`)).to.not.exist;
       });
 
@@ -174,7 +181,11 @@ describe("Listbox component tests", () => {
       ignoredItem.textContent = "Wont filter out";
       listbox.prepend(ignoredItem);
       expect(listbox.querySelector(`[id="should-not-filter"]`)).to.exist;
-      expect(ignoredItem.matches(`:not([data-filter-ignore="true"]) [role="option"]:not([data-filter-ignore="true"])`)).to.be.false;
+      expect(
+        ignoredItem.matches(
+          `:not([data-filter-ignore="true"]) [role="option"]:not([data-filter-ignore="true"])`,
+        ),
+      ).to.be.false;
 
       listbox.filterText("d");
 
@@ -192,25 +203,18 @@ describe("Listbox component tests", () => {
         const expectedToHave = [
           "first", // doesn't have 'd', but is in a group with filter-ignore
           "second",
-          "third"
+          "third",
         ];
-        const expectedToNotHave = [
-          "fourth",
-          "fifth"
-        ];
+        const expectedToNotHave = ["fourth", "fifth"];
 
         listbox.filterText("d");
 
-        expectedToHave.forEach(id => {
-          expect(
-            listbox.querySelector(`[id="${id}"]`)
-          ).to.exist;
+        expectedToHave.forEach((id) => {
+          expect(listbox.querySelector(`[id="${id}"]`)).to.exist;
         });
 
-        expectedToNotHave.forEach(id => {
-          expect(
-            listbox.querySelector(`[id="${id}"]`)
-          ).to.not.exist;
+        expectedToNotHave.forEach((id) => {
+          expect(listbox.querySelector(`[id="${id}"]`)).to.not.exist;
         });
       });
 

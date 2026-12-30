@@ -9,16 +9,17 @@
   {% comment %} Place holder for any needed coastal js {% endcomment %}
 {% endblock %}
 {% block page_end_js %}
-  <script type="module" src="{% static 'js/coastal/alerts.html.js' %}"></script>
+  <script type="module" src="{% static 'js/coastal/conditions.html.js' %}"></script>
 {% endblock %}
 {% block page_head_css %}
+  <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}" />
   <!-- Prefetch for other tab pages -->
   <link rel="prefetch" href="{% url 'coastal_alerts' zone_id=zone_id %}" />
   <link rel="prefetch" href="{% url 'coastal_forecast' zone_id=zone_id %}" />
   <link rel="prefetch" href="{% url 'coastal_conditions' zone_id=zone_id %}" />
 {% endblock %}
 {% block page_content %}
-  <div class="height-full">
+  <div class="height-full bg-base-lightest">
     <div class="bg-primary-darker">
       {% include 'weather/coastal/name.html' with zone_name=zone.name zone_id=zone_id %}
       {% if alerts|length > 0 %}
@@ -31,13 +32,33 @@
     </div>
     <wx-tabbed-nav class="flex-1 display-flex flex-column position-relative flex-1" id="coastal-page-tabbed-nav">
     {% include "weather/coastal/tabs.html" with url_name=request.resolver_match.url_name %}
-    <div class="padding-bottom-4">
-      <div class="grid-container">
-        <div class="grid-row">
-          <div class="grid-col-12">
-            <h2 class="font-sans-2xl text-primary-dark text-normal">{{"coastal.heading.conditions.01"|t}}</h2>
-            <p>{{"coastal.heading.coming.01"|t}}</p>
-          </div>
+    <div class="grid-container padding-bottom-4">
+      <div class="grid-row">
+        <div class="grid-col-12">
+          <p class="line-height-sans-4 margin-bottom-2">{{"coastal.conditions.helper-text.01"|t}}</p>
+          {% include 'weather/partials/coastal-condition-selector.html' with conditions=conditions condition=selected_condition %}
+          <div class="padding-y-2 margin-bottom-2 padding-y-4">{{"coastal.map.coming.01"|t}}</div>
+        </div>
+        <div class="grid-col-12">
+          {% if sources %}
+            {% include 'weather/partials/coastal-source-selector.html' with observation_sources=sources observation_source=selected_source %}
+            {% if selected_source %}
+              <h2 class="text-normal text-primary-darker margin-bottom-2">{{"coastal.heading.observations.01"|t}}</h2>
+              {% if observation_data %}
+                <div class="tablet:measure-8 desktop:measure-6 margin-bottom-2 padding-y-2">{{"coastal.observations.coming.01"|t}}</div>
+              {% else %}
+                <div class="tablet:measure-8 desktop:measure-6 margin-bottom-2 padding-y-2">{{"coastal.observations.no-data.01"|t}}</div>
+              {% endif %}
+            {% else %}
+              <p class="line-height-sans-4 margin-bottom-2">{{"coastal.observations.helper-text.01"|t}}</p>
+            {% endif %}
+          {% else %}
+            <p class="line-height-sans-4 margin-bottom-2">{{"coastal.observations.no-sources.01"|t}}</p>
+          {% endif %}
+          <a class="usa-link margin-bottom-2" 
+            href="{% if selected_source %}https://www.ndbc.noaa.gov/station_page.php?station={{ selected_source.station_id }}{% else %}https://www.ndbc.noaa.gov/{% endif %}">
+            {{"coastal.observations.view-all.01"|t}}
+          </a>
         </div>
       </div>
     </div>

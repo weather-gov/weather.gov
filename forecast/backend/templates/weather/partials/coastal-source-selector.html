@@ -1,0 +1,39 @@
+{% comment %}
+-- Template purpose:
+--   Display a selectbox to select an observation source (i.e. buoy) to display.
+-- Used by: coastal/conditions.html
+-- Context variables:
+--   observation_sources: list of available observation sources to display in the selectbox
+--   observation_source: the currently selected observation source (optional)
+{% endcomment %}
+<div class="grid-col-12 tablet:grid-col-8 desktop:grid-col-6 line-height-sans-5">
+  <label for="observation-sources-select" class="text-base-darker">{{ "coastal.observations.label.01" | t }}</label>
+  <wx-combobox id="observation-sources-selector" tabindex="0" class="margin-top-05">
+  <input id="observation-sources-select"
+         name="observation-sources-select"
+         data-value-for="observation_source"
+         type="text"
+         placeholder="{{ 'coastal.observations.select-placeholder.01'|t }}"
+         value="{{ observation_source.station_name }}"
+         slot="input" />
+  <input type="hidden"
+         name="observation_source"
+         value="{{ observation_source.station_id }}" />
+  <button type="button"
+          hidden
+          class="empty"
+          aria-label="{{ 'afd.aria.clear-input-box.01'|t }}"
+          slot="clear-button">&nbsp;</button>
+  <button type="button"
+          aria-label="{{ "afd.aria.toggle-dropdown.01" | t }}"
+          slot="toggle-button">&nbsp;</button>
+  <wx-filterable-listbox slot="popup" id="observation-sources-select--list" role="listbox">
+  {% for option in observation_sources %}
+    <div role="option"
+         id="observation-sources-selector--{{ option.station_id }}-{{ forloop.counter0 }}"
+         data-value="{{ option.station_id }}"
+         aria-selected="{% if observation_source and option.station_id == observation_source.station_id %}true{% else %}false{% endif %}">{{ option.station_name }}</div>
+  {% endfor %}
+  </wx-filterable-listbox>
+  </wx-combobox>
+</div>

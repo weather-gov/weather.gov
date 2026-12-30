@@ -15,6 +15,26 @@ from spatial.models import WeatherAlertsCache, WeatherStates, WeatherZone
 
 logger = logging.getLogger(__name__)
 
+# Mappings for conditions
+CONDITION_KEY_MAPPING = [
+    {"value": "temperature", "text": "Air temperature (°F)"},
+    {"value": "dewpoint", "text": "Dewpoint (°F)"},
+    {"value": "windGust", "text": "Gusts (kts)"},
+    {"value": "primarySwellDirection", "text": "Primary Swell Direction (°T)"},
+    {"value": "primarySwellHeight", "text": "Primary Swell Height (ft)"},
+    {"value": "primarySwellPeriod", "text": "Primary Swell Period (Sec)"},
+    {"value": "seaLevelPressure", "text": "Sea Level Pressure (hPa)"},
+    {"value": "seaSurfaceTemperature", "text": "Sea Surface Temperature (°F)"},
+    {"value": "secondarySwellDirection", "text": "Secondary Swell Direction (°T)"},
+    {"value": "secondarySwellHeight", "text": "Secondary Swell Height (ft)"},
+    {"value": "secondarySwellPeriod", "text": "Secondary Swell Period (Sec)"},
+    {"value": "visibility", "text": "Visibility (mi)"},
+    {"value": "waveHeight", "text": "Wave Height (ft)"},
+    {"value": "wavePeriod", "text": "Wave Period (sec)"},
+    {"value": "windDirection", "text": "Wind Direction (°T)"},
+    {"value": "windSpeed", "text": "Wind Speed (kts)"},
+]
+
 # This is super clunky, but necessary to map WFO codes to their surf forecast URLs
 # since A) not every WFO issues them and B) it's not always a 1:1 WFO match
 SURF_FORECAST_URL_MAP = {
@@ -120,6 +140,7 @@ def index(request):
     return render(
         request, "weather/coastal/index.html", {"coastal_zones": coastal_zones, "border_states": border_states}
     )
+
 
 @cache_control(max_age=120, smax_age=120, public=True)
 def coastal_overview(_, zone_id):
@@ -290,6 +311,11 @@ def coastal_conditions(request, zone_id):
     zone_info = interop.get_zone_info(zone_id)
     alerts = _get_coastal_alerts(zone_id, zone_info)
 
+    observation_data = {}
+    available_conditions = CONDITION_KEY_MAPPING
+
+    sources = []
+
     return render(
         request,
         "weather/coastal/conditions.html",
@@ -303,5 +329,10 @@ def coastal_conditions(request, zone_id):
             "surf_forecast_url": surf_forecast_url,
             "wfo": wfo,
             "border_states": _get_border_states(zone),
+            "sources": sources,
+            "selected_source": None,
+            "observation_data": observation_data,
+            "conditions": available_conditions,
+            "selected_condition": available_conditions[0] if available_conditions else None,
         },
     )

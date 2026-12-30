@@ -1,0 +1,35 @@
+{% comment %}
+-- Template purpose:
+--   Display a selectbox to select a condition type to display.
+-- Used by: coastal/conditions.html
+-- Context variables:
+--   conditions: list of available conditions to display in the selectbox
+--   condition: the currently selected condition (optional)
+{% endcomment %}
+<div class="grid-col-12 tablet:grid-col-8 desktop:grid-col-6 line-height-sans-5 z-top">
+  <label for="condition-select" class="text-base-darker">{{ "coastal.conditions.label.01" | t }}</label>
+  <wx-combobox id="condition-selector" tabindex="0" class="margin-top-05">
+  <input id="condition-select"
+         name="condition-select"
+         data-value-for="condition"
+         type="text"
+         value="{{ condition.text }}"
+         slot="input" />
+  <input type="hidden" name="condition" value="{{ condition.value }}" />
+  <button type="button"
+          class="empty"
+          aria-label="{{ 'afd.aria.clear-input-box.01'|t }}"
+          slot="clear-button">&nbsp;</button>
+  <button type="button"
+          aria-label="{{ "afd.aria.toggle-dropdown.01" | t }}"
+          slot="toggle-button">&nbsp;</button>
+  <wx-filterable-listbox slot="popup" id="condition-select--list" role="listbox">
+  {% for option in conditions %}
+    <div role="option"
+         id="condition-selector--{{ option.value }}-{{ forloop.counter0 }}"
+         data-value="{{ option.value }}"
+         aria-selected="{% if option.value == condition.value %}true{% else %}false{% endif %}">{{ option.text }}</div>
+  {% endfor %}
+  </wx-filterable-listbox>
+  </wx-combobox>
+</div>
