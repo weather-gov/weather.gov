@@ -72,6 +72,12 @@ variable "cloudfront_arn" {
   description = "CloudFront distribution ARN to read the static bucket (required)."
 }
 
+variable "site_url" {
+  type        = string
+  default     = null
+  description = "Public site URL. Defaults to the ALB address."
+}
+
 variable "tasks" {
   description = "ECR scheduled task definitions."
 
@@ -159,7 +165,6 @@ variable "services" {
       secrets       = ["DJANGO_SECRET_KEY"]
       environment = {
         DJANGO_SETTINGS_MODULE = "backend.config.settings.aws"
-        INTEROP_URL            = "http://interop.weathergov-dev.local:8082"
       }
     }
   }
