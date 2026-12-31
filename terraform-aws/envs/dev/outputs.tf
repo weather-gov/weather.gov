@@ -38,6 +38,11 @@ output "alb_dns_name" {
   description = "Django ALB hostname."
 }
 
+output "site_url" {
+  value       = coalesce(var.site_url, "http://${aws_lb.main.dns_name}")
+  description = "Public site URL."
+}
+
 output "data_bucket_name" {
   value       = aws_s3_bucket.buckets["weathergov-${var.env}-data-sources"].bucket
   description = "Data sources bucket for shapefiles and other data sources."

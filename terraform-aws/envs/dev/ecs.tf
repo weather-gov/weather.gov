@@ -30,9 +30,12 @@ locals {
     },
   ]
 
-  # NEC_ADDRESS has to be injected at run-time once we know the load balancer address
-  alb_environment = [
-    { name = "NEC_ADDRESS", value = "http://${aws_lb.main.dns_name}" },
+  django_environment = [
+    # if we have a domain, NEC_ADDRESS is the public URL. defaults to the load balancer address.
+    { name = "NEC_ADDRESS", value = coalesce(var.site_url, "http://${aws_lb.main.dns_name}") },
+    # on AWS we use service discovery; on ministack we use an internal ALB
+    # (ministack does not have DNS). this setup lets us override in ministack.
+    { name = "INTEROP_URL", value = "http://interop.weathergov-dev.local:8082" },
   ]
 }
 
@@ -121,7 +124,7 @@ resource "aws_ecs_task_definition" "services" {
         [for name, value in each.value.environment : { name = name, value = value }],
         local.task_db_environment,
         each.value.requires_cache ? local.cache_environment : [],
-        each.key == "django" ? local.alb_environment : [],
+        each.key == "django" ? local.django_environment : [],
       )
 
       secrets = concat(

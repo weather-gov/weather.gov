@@ -42,3 +42,40 @@ data "aws_iam_policy_document" "ecs_execution_secrets" {
     resources = [aws_secretsmanager_secret.ministack_db.arn]
   }
 }
+
+# permit cloudfront to read s3
+data "aws_iam_policy_document" "static_bucket" {
+  statement {
+    sid       = "AllowCloudFrontOACRead"
+    actions   = ["s3:GetObject"]
+    resources = ["${local.static_bucket_arn}/*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+  }
+}
+
+# override django env vars for ministack setup.
+locals {
+  django_environment = [
+    { name = "NEC_ADDRESS", value = var.site_url },
+    { name = "INTEROP_URL", value = "http://ministack:4566/_alb/weathergov-dev-interop" },
+  ]
+}
+
+# replace the shared load_balancer block so we can inject the interop alb (with django)
+resource "aws_ecs_service" "services" {
+  dynamic "load_balancer" {
+    for_each = lookup({
+      django  = [{ target_group_arn = aws_lb_target_group.django.arn, port = 8080 }]
+      interop = [{ target_group_arn = aws_lb_target_group.interop.arn, port = 8082 }]
+    }, each.key, [])
+    content {
+      target_group_arn = load_balancer.value.target_group_arn
+      container_name   = each.key
+      container_port   = load_balancer.value.port
+    }
+  }
+}
