@@ -1,15 +1,20 @@
 # ministack is used to mirror our AWS NEC environment.
 # please prefix commands with 'ministack-' for manual namespace separation.
 
-# if we are in this directory, permit parent/root justfile access
-set fallback := true
+# ministack default env vars. only applies to this justfile.
+export AWS_ENDPOINT_URL      := "http://localhost:4566"
+export AWS_ACCESS_KEY_ID     := "mock_key"
+export AWS_SECRET_ACCESS_KEY := "mock_secret"
+export AWS_DEFAULT_REGION    := "us-east-1"
+unexport AWS_PROFILE
+unexport AWS_DEFAULT_PROFILE
 
 # Initializes the local stack, prepares the databases, and loads initial data.
 [group("ministack")]
 ministack: ministack-registry-setup ministack-images
     # Brings up the ministack container and applies the local Terraform bootstrap configuration.
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.yml" up -d --wait ministack
-    cd "{{ justfile_directory() }}/terraform-aws/bootstrap-local" && terraform init -backend=false && terraform apply -auto-approve
+    podman compose -f docker-compose.ministack.yml up -d --wait ministack
+    cd terraform-aws/bootstrap-local && terraform init -backend=false && terraform apply -auto-approve
     # Bootstrap only the registries before starting ECS services.
     just ministack-terraform apply -auto-approve -target=aws_ecr_repository.ministack
     just ministack-push-all
@@ -19,7 +24,7 @@ ministack: ministack-registry-setup ministack-images
     just ministack-collectstatic
     just ministack-load-spatial
     # After initial terraform bootstrapping, init the rest of our containers and services.
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.yml" up -d
+    podman compose -f docker-compose.ministack.yml up -d
 
 # Allow the MiniStack HTTP registry for rootless Podman (macOS or Linux)
 [group("ministack")]
@@ -99,10 +104,6 @@ ministack-list-golden-images:
 ministack-terraform *args="plan":
     set -eu
     cd "{{ justfile_directory() }}/terraform-aws/envs/local"
-    export AWS_ENDPOINT_URL="http://localhost:4566"
-    export AWS_ACCESS_KEY_ID="mock_key"
-    export AWS_SECRET_ACCESS_KEY="mock_secret"
-    unset AWS_PROFILE AWS_DEFAULT_PROFILE
     export TF_DATA_DIR="$PWD/.terraform"
     terraform init -reconfigure -input=false -backend-config=backend-ministack.hcl
     terraform {{ args }}
@@ -113,10 +114,6 @@ ministack-terraform *args="plan":
 ministack-sync-shapefiles:
     set -eu
     cd "{{ justfile_directory() }}/terraform-aws/envs/local"
-    export AWS_ENDPOINT_URL="http://localhost:4566"
-    export AWS_ACCESS_KEY_ID="mock_key"
-    export AWS_SECRET_ACCESS_KEY="mock_secret"
-    unset AWS_PROFILE AWS_DEFAULT_PROFILE
     export TF_DATA_DIR="$PWD/.terraform"
     DATA_BUCKET_NAME="$(terraform output -raw data_bucket_name)"
     # you need the spatial cache pre-filled via regular loadspatial commands, otherwise syncing won't work
@@ -152,22 +149,12 @@ ministack-images:
 # Run django migrations
 [group("ministack")]
 ministack-migrate:
-    env -u AWS_PROFILE \
-      AWS_ENDPOINT_URL=http://localhost:4566 \
-      AWS_ACCESS_KEY_ID=mock_key \
-      AWS_SECRET_ACCESS_KEY=mock_secret \
-      AWS_DEFAULT_REGION=us-east-1 \
-      ./.gitlab/nec/scripts/django-task.sh migrate
+    ./.gitlab/nec/scripts/django-task.sh migrate
 
 # Run collectstatic
 [group("ministack")]
 ministack-collectstatic:
-    env -u AWS_PROFILE \
-      AWS_ENDPOINT_URL=http://localhost:4566 \
-      AWS_ACCESS_KEY_ID=mock_key \
-      AWS_SECRET_ACCESS_KEY=mock_secret \
-      AWS_DEFAULT_REGION=us-east-1 \
-      STATIC_BUCKET=weathergov-dev-static \
+    STATIC_BUCKET=weathergov-dev-static \
       ./.gitlab/nec/scripts/django-task.sh --ministack collectstatic
 
 # Run loadgridpoints
@@ -189,9 +176,9 @@ ministack-load-gridpoints:
 # Run spatial data migrations
 [group("ministack")]
 ministack-load-spatial:
-    just ministack-env django >"{{ justfile_directory() }}/.env.django.dev"
+    just ministack-env django > .env.django.dev
     # note that we need to pass in http://ministack so it resolves inside podman
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.dev.yml" run \
+    podman compose -f docker-compose.ministack.dev.yml run \
       --rm --no-deps --user root \
       -e AWS_ENDPOINT_URL=http://ministack:4566 \
       -e AWS_SECRET_ACCESS_KEY=mock_secret \
@@ -202,7 +189,7 @@ ministack-load-spatial:
 # Before you run this, make sure you've set Podman to use http for the local registry
 # by running just ministack-registry-setup
 [group("ministack")]
-ministack-push-all: ministack-push-django ministack-push-interop ministack-push-alerts ministack-push-ghwo ministack-push-gridcache ministack-push-wpcprob
+ministack-push-all: ministack-push-django ministack-push-interop (ministack-push-task "alerts") (ministack-push-task "ghwo") (ministack-push-task "gridcache") ministack-push-wpcprob
 
 # Push the django prod image to the corresponding ministack ECR repository.
 [group("ministack")]
@@ -215,7 +202,6 @@ ministack-push-django:
 [script("bash")]
 ministack-push-interop:
     set -euo pipefail
-    cd "{{ justfile_directory() }}"
     # we must override our interop prod image to inject ministack CA certs. but,
     # first, build the production image itself:
     podman build -f api-interop-layer/Dockerfile.prod -t weathergov-ministack/interop:prod api-interop-layer/
@@ -229,23 +215,11 @@ ministack-push-interop:
     podman build -f terraform-aws/envs/local/Dockerfile.overlay.interop -t localhost:4566/weathergov-dev-interop:dev "$ca_dir"
     podman push localhost:4566/weathergov-dev-interop:dev
 
-# Push the alerts task prod image to the corresponding ministack ECR repository.
+# Push a task prod image (alerts, ghwo, or gridcache) to the corresponding ministack ECR repository.
 [group("ministack")]
-ministack-push-alerts:
-    podman build -f tasks/Dockerfile.prod -t localhost:4566/weathergov-dev-tasks-alerts:dev --build-arg TASK=alerts tasks/
-    podman push localhost:4566/weathergov-dev-tasks-alerts:dev
-
-# Push the ghwo task prod image to the corresponding ministack ECR repository.
-[group("ministack")]
-ministack-push-ghwo:
-    podman build -f tasks/Dockerfile.prod -t localhost:4566/weathergov-dev-tasks-ghwo:dev --build-arg TASK=ghwo tasks/
-    podman push localhost:4566/weathergov-dev-tasks-ghwo:dev
-
-# Push the gridcache task prod image to the corresponding ministack ECR repository.
-[group("ministack")]
-ministack-push-gridcache:
-    podman build -f tasks/Dockerfile.prod -t localhost:4566/weathergov-dev-tasks-gridcache:dev --build-arg TASK=gridcache tasks/
-    podman push localhost:4566/weathergov-dev-tasks-gridcache:dev
+ministack-push-task task:
+    podman build -f tasks/Dockerfile.prod -t localhost:4566/weathergov-dev-tasks-{{ task }}:dev --build-arg TASK={{ task }} tasks/
+    podman push localhost:4566/weathergov-dev-tasks-{{ task }}:dev
 
 # Push the wpcprob task prod image to the corresponding ministack ECR repository.
 [group("ministack")]
@@ -261,40 +235,40 @@ alias ministack-cb := ministack-controlled-burn
 # Removes ministack fully, including its images and terraform state.
 [group("ministack")]
 ministack-controlled-burn: ministack-down && ministack
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.yml" down --rmi all --remove-orphans
+    podman compose -f docker-compose.ministack.yml down --rmi all --remove-orphans
     # filter for postgres and valkey/valkey and our own prod ministack images
     podman images -q --filter 'reference=weathergov-ministack/*' --filter 'reference=weathergov-ministack/*/*' --filter 'reference=localhost:4566/*' | xargs -r podman rmi -f
     # Also go ahead and remove all the terraform state and cache and lock files, so it's truly a clean slate
-    rm -rf "{{ justfile_directory() }}/terraform-aws/bootstrap-local/.terraform" "{{ justfile_directory() }}/terraform-aws/envs/local/.terraform"
-    rm -f "{{ justfile_directory() }}/terraform-aws/bootstrap-local/terraform.tfstate" "{{ justfile_directory() }}/terraform-aws/bootstrap-local/terraform.tfstate.backup"
-    rm -f "{{ justfile_directory() }}/terraform-aws/envs/local/.terraform.lock.hcl" "{{ justfile_directory() }}/terraform-aws/bootstrap-local/.terraform.lock.hcl"
+    rm -rf terraform-aws/bootstrap-local/.terraform terraform-aws/envs/local/.terraform
+    rm -f terraform-aws/bootstrap-local/terraform.tfstate terraform-aws/bootstrap-local/terraform.tfstate.backup
+    rm -f terraform-aws/envs/local/.terraform.lock.hcl terraform-aws/bootstrap-local/.terraform.lock.hcl
 
 # Shut down ministack cleanly.
 [group("ministack")]
 ministack-down:
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.dev.yml" down -v --remove-orphans
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.yml" down -v --remove-orphans
+    podman compose -f docker-compose.ministack.dev.yml down -v --remove-orphans
+    podman compose -f docker-compose.ministack.yml down -v --remove-orphans
     # make sure we remove only ministack-related containers.
     podman ps -aq --filter label=ministack | xargs -r podman rm -f
     # ministack-data/ is written as root, so clear it from inside a container.
     # delete only the contents: the bind-mount points themselves can't be removed.
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.yml" run --rm --no-deps --entrypoint sh ministack -c 'rm -rf /tmp/ministack-state/* /tmp/ministack-data/s3/* /tmp/ministack-data/rds/*'
+    podman compose -f docker-compose.ministack.yml run --rm --no-deps --entrypoint sh ministack -c 'rm -rf /tmp/ministack-state/* /tmp/ministack-data/s3/* /tmp/ministack-data/rds/*'
 
 # Dump the service environment variables for local dev purposes
 [group("ministack")]
 ministack-env service:
-    "{{ justfile_directory() }}"/terraform-aws/envs/local/scripts/ministack-env.sh {{service}}
+    ./terraform-aws/envs/local/scripts/ministack-env.sh {{service}}
 
 # Start up the interop service in ministack for dev.
 [group("ministack")]
 ministack-dev-interop:
-    just ministack-env interop >"{{ justfile_directory() }}/.env.interop.dev"
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.dev.yml" up interop
+    just ministack-env interop > .env.interop.dev
+    podman compose -f docker-compose.ministack.dev.yml up interop
 
 # Start up the django service in ministack for dev.
 [group("ministack")]
 ministack-dev-django:
-    just ministack-env django >"{{ justfile_directory() }}/.env.django.dev"
+    just ministack-env django > .env.django.dev
     # for dev, override static files, since these are otherwise baked in the prod image.
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.dev.yml" run --rm --no-deps --user root web python manage.py collectstatic --noinput
-    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.dev.yml" up web
+    podman compose -f docker-compose.ministack.dev.yml run --rm --no-deps --user root web python manage.py collectstatic --noinput
+    podman compose -f docker-compose.ministack.dev.yml up web
