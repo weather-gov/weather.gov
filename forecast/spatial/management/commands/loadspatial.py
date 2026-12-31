@@ -88,11 +88,6 @@ class Command(BaseCommand):
             help="Cleanup caches after loading data",
         )
         parser.add_argument(
-            "--gridpoints",
-            type=str,
-            help="Path to the .gpkg file",
-        )
-        parser.add_argument(
             "--s3",
             action="store_true",
             dest="s3",
@@ -108,13 +103,11 @@ class Command(BaseCommand):
             "zones": options["zones"],
             "counties": options["counties"],
             "places": options["places"],
-            "gridpoints": options["gridpoints"],
             "all": not options["states"]
             and not options["cwas"]
             and not options["zones"]
             and not options["counties"]
-            and not options["places"]
-            and not options["gridpoints"],
+            and not options["places"],
             "force": options["force"],
             "cleanup": options["cleanup"],
             "s3": options["s3"],

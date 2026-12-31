@@ -123,6 +123,22 @@ ministack-sync-shapefiles:
     aws s3 sync "{{ justfile_directory() }}/forecast/spatial/management/commands/__cache/" "s3://${DATA_BUCKET_NAME}/shapefiles/" \
         --endpoint-url http://localhost:4566 --exclude "*" --include "*.zip"
 
+# Optionally load griddata into the data bucket.
+[group("ministack")]
+[script]
+ministack-sync-griddata:
+    set -eu
+    cd "{{ justfile_directory() }}/terraform-aws/envs/local"
+    export AWS_ENDPOINT_URL="http://localhost:4566"
+    export AWS_ACCESS_KEY_ID="mock_key"
+    export AWS_SECRET_ACCESS_KEY="mock_secret"
+    unset AWS_PROFILE AWS_DEFAULT_PROFILE
+    export TF_DATA_DIR="$PWD/.terraform"
+    DATA_BUCKET_NAME="$(terraform output -raw data_bucket_name)"
+    # you need the spatial cache pre-filled via regular loadspatial commands, otherwise syncing won't work
+    aws s3 sync "{{ justfile_directory() }}/" "s3://${DATA_BUCKET_NAME}/" \
+        --endpoint-url http://localhost:4566 --exclude "*" --include "gridpoints-bldr-20260508.csv.gz"
+
 # Replace ministack default images for postgis support
 [group("ministack")]
 ministack-images:
@@ -153,6 +169,22 @@ ministack-collectstatic:
       AWS_DEFAULT_REGION=us-east-1 \
       STATIC_BUCKET=weathergov-dev-static \
       ./.gitlab/nec/scripts/django-task.sh --ministack collectstatic
+
+# Run loadgridpoints
+[group("spatial data loading")]
+ministack-load-gridpoints:
+    env -u AWS_PROFILE \
+      AWS_ENDPOINT_URL=http://localhost:4566 \
+      AWS_ACCESS_KEY_ID=mock_key \
+      AWS_SECRET_ACCESS_KEY=mock_secret \
+      AWS_DEFAULT_REGION=us-east-1 \
+      STATIC_BUCKET=weathergov-dev-static \
+    podman compose -f "{{ justfile_directory() }}/docker-compose.ministack.dev.yml" run \
+      --rm --no-deps --user root \
+      -e AWS_ENDPOINT_URL=http://ministack:4566 \
+      -e AWS_SECRET_ACCESS_KEY=mock_secret \
+      -e AWS_ACCESS_KEY_ID=mock_key \
+      web python manage.py loadgridpoints --s3
 
 # Run spatial data migrations
 [group("ministack")]

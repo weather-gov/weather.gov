@@ -17,10 +17,10 @@ For the moment, the overall process of converting and uploading gridpoints data 
 
 ## Stage 1: Manual, one-time conversion of GeoJSON data into CSV
 
-We use Docker to run `ogr2ogr`. This transforms the nested GeoJSON properties into a flat CSV and extracts the geometry into explicit `X` (Longitude) and `Y` (Latitude) columns.
+We use Podman to run `ogr2ogr`. This transforms the nested GeoJSON properties into a flat CSV and extracts the geometry into explicit `X` (Longitude) and `Y` (Latitude) columns.
 
 ```bash
-docker run --rm -v "$(pwd):/data" osgeo/gdal:alpine-small-3.6.3 \
+podman run --rm -v "$(pwd):/data" osgeo/gdal:alpine-small-3.6.3 \
   ogr2ogr -f CSV /data/gridpoints.csv /data/gridpoints.json \
   -lco GEOMETRY=AS_XY \
   -sql "SELECT cwa, gridX AS x, gridY AS y FROM \"gridpoints\""
