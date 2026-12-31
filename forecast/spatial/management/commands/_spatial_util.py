@@ -100,7 +100,8 @@ def unzip_cache(filename):
         [__cached_files.append(file) for file in zip.namelist()]
 
 
-def __download_from_http(url, fullpath):
+def download_from_http(url, fullpath):
+    """Download the relevant file from HTTP."""
     logger.info("Pulling from HTTP")
     with requests.get(url, stream=True, timeout=10) as response:
         response.raise_for_status()
@@ -109,7 +110,8 @@ def __download_from_http(url, fullpath):
                 file.write(chunk)
 
 
-def __download_from_s3(s3_key, fullpath):
+def download_from_s3(s3_key, fullpath):
+    """Download the relevant file from S3."""
     logger.info("Pulling from S3")
     kwargs = {
         "region_name": os.environ.get(
@@ -138,9 +140,9 @@ def get_shapefile(url, s3=False, s3_key=None):
 
     if not os.path.isfile(fullpath):
         if s3:
-            __download_from_s3(s3_key, fullpath)
+            download_from_s3(s3_key, fullpath)
         else:
-            __download_from_http(url, fullpath)
+            download_from_http(url, fullpath)
         __cached_files.append(filename)
 
     unzip_cache(os.path.basename(fullpath))
